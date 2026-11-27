@@ -1,0 +1,2633 @@
+<!--
+================================================================================
+ESTÚDIO AGROFLORESTAL 3D (Layout Adaptado)
+Autor: José Renato Magno Xavier
+Qualificação: Eng. Agrônomo, Mestre em Agronomia, Especialista em Irrigação e
+              Gestão de Recursos Hídricos, Extensionista Agropecuário - Rurap/GEA/AP
+Todos os direitos reservados. Uso autorizado para planejamento agroflorestal,
+ensino e assistência técnica e extensão rural (ATER). Proibida a reprodução
+comercial ou remoção dos créditos de autoria sem autorização expressa do autor.
+================================================================================
+-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Florestas Produtivas Estúdio</title>
+<meta name="description" content="Simulador agroflorestal 3D e dimensionamento hidráulico de irrigação localizada para planejamento de SAFs, ensino e ATER.">
+<meta property="og:title" content="Estúdio Agroflorestal 3D">
+<meta property="og:description" content="Planejamento agroflorestal 3D (0–20 anos) e dimensionamento hidráulico de irrigação localizada.">
+<meta property="og:type" content="website">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* =========================================================================
+   BLOCO 1: TEMA, VARIÁVEIS DE COR E LAYOUT RESPONSIVO (PAINEL + VIEWPORT 3D)
+   ========================================================================= */
+:root{--bg:#dce4dd;--panel:#f5f8f5;--ink:#18241d;--mut:#526358;--line:#c4d0c6;--acc:#246b4c;--on:#ffffff;--chip:#ffffff;--soft:#ebf1ec;--shadow:0 6px 20px rgba(18,32,24,.08);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121915;--panel:#18211b;--ink:#e4ece6;--mut:#95a69b;--line:#2d3b32;--acc:#57c28e;--on:#0d1712;--chip:#202b24;--soft:#1c2620;--shadow:0 8px 24px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#121915;--panel:#18211b;--ink:#e4ece6;--mut:#95a69b;--line:#2d3b32;--acc:#57c28e;--on:#0d1712;--chip:#202b24;--soft:#1c2620;--shadow:0 8px 24px rgba(0,0,0,.35)}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14.5px/1.42 'Bricolage Grotesque',system-ui,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+#app{display:flex;flex-direction:column-reverse;height:100%}
+#view{flex:1;min-height:0;min-width:0;position:relative;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.18),transparent 70%)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#panel{background:var(--panel);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 15px calc(22px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);max-height:48%;transition:max-height .24s ease,padding .24s ease;box-shadow:var(--shadow)}
+#panel.collapsed{max-height:44px;overflow:hidden;padding-top:6px;padding-bottom:6px}
+#panelBar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+#panelToggle{padding:5px 10px;font-size:12px;font-weight:600;border-radius:8px;background:var(--chip);border:1px solid var(--line);white-space:nowrap}
+@media(min-width:820px){
+#app{flex-direction:row}
+#panel{width:340px;max-height:none;border-top:0;border-right:1px solid var(--line);padding-bottom:16px}
+#panel.collapsed{max-height:none;overflow-y:auto;padding:12px 14px 16px}
+#panelBar{display:none}
+}
+
+/* =========================================================================
+   BLOCO 2: TIPOGRAFIA, ABAS, ACORDEÕES E TABELAS DE RELATÓRIO
+   ========================================================================= */
+h1{font-size:20px;margin:0 0 2px;font-weight:700}
+h2{font-size:14px;margin:16px 0 6px;font-weight:700;color:var(--acc)}
+p{margin:0;color:var(--mut);font-size:13px}
+h3{grid-column:1/-1;font-size:12px;margin:8px 0 0;color:var(--mut);font-weight:600}
+#msg,#imsg,#pmsg,#pauto,#mmsg,#mmsg2{margin-top:6px}
+.sr{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}.sr i{width:10px;height:10px;border-radius:50%;flex:none}.sr small{margin-left:auto;text-align:right;color:var(--mut);font-size:11.5px}.sr.gone{opacity:.5;text-decoration:line-through}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px 0 8px;background:var(--soft);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.tabs button{text-align:center;padding:6px 4px;font-size:11.5px;font-weight:600;min-height:33px;border:0;background:transparent;border-radius:8px;color:var(--mut);transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+.tabs button:hover:not(.on){background:color-mix(in srgb,var(--chip) 55%,transparent);color:var(--ink)}
+.tabs button.on{background:var(--chip);color:var(--acc);box-shadow:0 2px 6px rgba(15,28,20,.08)}
+details.sec{border:1px solid var(--line);border-radius:12px;padding:7px 11px;margin-top:10px;background:var(--chip);box-shadow:0 1px 3px rgba(15,28,20,.04)}
+details.sec>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--acc);list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:26px;user-select:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:'▸';font-size:12px;color:var(--mut);transition:transform .15s}
+details.sec[open]>summary::after{transform:rotate(90deg)}
+.grpH{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 2px;padding-top:8px;border-top:1px solid var(--line)}
+.grpH:first-of-type{border-top:0;padding-top:0;margin-top:6px}
+details.sec[open]>summary{margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+button.danger{color:#b91c1c;border-color:rgba(220,38,38,.45);background:rgba(220,38,38,.06);font-weight:600}
+button.danger:hover{background:rgba(220,38,38,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.danger{color:#fca5a5;border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)}}
+:root[data-theme="dark"] button.danger{color:#fca5a5;border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.08)}
+.hint{font-size:12px;color:var(--mut);margin-top:4px;line-height:1.35}
+#spSearch{margin-bottom:6px}
+input[type=color]{width:100%;height:38px;padding:2px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--chip)}
+.rt{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0}.rt td,.rt th{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}.rt i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px}
+#doc{position:fixed;inset:0;z-index:50;background:#fff;color:#111;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 16px 24px}
+#doc .dbar{display:flex;gap:8px;max-width:900px;margin:0 auto 12px}#docb{max-width:900px;margin:0 auto}
+#doc h1{font-size:20px;margin:0 0 4px}#doc h2{font-size:15px;color:#111;margin:16px 0 6px}#doc p{color:#333;font-size:13px;margin:2px 0}#doc .rt td,#doc .rt th{border-color:#bbb}#doc button{color:#111;background:#f1f1f1;border-color:#bbb}
+.doc-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 14px;break-inside:avoid;page-break-inside:avoid}
+.doc-view-card{border:1px solid #bbb;border-radius:8px;padding:8px;background:#fafafa;break-inside:avoid;page-break-inside:avoid}
+.doc-view-card figcaption{font-size:12px;font-weight:700;color:#222;margin-bottom:6px}
+.doc-view-card img{display:block;width:100%;height:230px;object-fit:contain;background:#eef3f5;border:1px solid #d4d8dc;border-radius:6px}
+.doc-view-empty{display:flex;align-items:center;justify-content:center;height:230px;font-size:12px;color:#555;background:#f4f4f4;border-radius:6px;padding:12px;text-align:center}
+@media(max-width:680px){.doc-views{grid-template-columns:1fr}.doc-view-card img,.doc-view-empty{height:200px}}
+@media print{body>*:not(#doc){display:none!important}#doc{position:static;overflow:visible;padding:0}#doc .dbar{display:none}.doc-views{gap:10px}.doc-view-card img{height:195px}}
+
+/* =========================================================================
+   BLOCO 3: CONTROLES DE FORMULÁRIO, CHIPS DE ESPÉCIES E CARDS DE SETORES
+   ========================================================================= */
+#irrSp{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}#irrSp label{margin-top:2px;font-size:13px;min-height:32px}
+#chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{font:inherit;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:8px 9px;cursor:pointer;text-align:left;min-height:38px;box-sizing:border-box}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sp b{display:flex;align-items:center;gap:6px;font-weight:600}
+.sp i{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+.sp small{display:block;color:var(--mut);font-size:12px}
+button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.seg{display:flex;gap:6px}.seg button{flex:1;text-align:center}
+.pri{background:var(--acc);color:var(--on);border-color:var(--acc);width:100%;text-align:center;font-weight:600}
+.row{display:flex;gap:6px;margin-top:6px}.row button{flex:1;text-align:center;padding:8px 4px}
+label{display:block;font-size:13px;margin-top:6px;flex:1}
+label b{font-weight:600}
+select,textarea,input[type=text],input[type=number]{width:100%;box-sizing:border-box;font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--ink);min-height:38px}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.ck{display:flex;gap:8px;align-items:center;min-height:34px}.ck input{accent-color:var(--acc);width:18px;height:18px;flex:none}
+#sum{font-size:14px}#sum div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+#sum small{display:block;color:var(--mut);margin-top:6px;font-size:12px}
+.badge{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:10px;background:var(--acc);color:var(--on);margin-left:auto}
+#irrActList{margin-top:8px;font-size:12px;color:var(--ink)}
+.secCard{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:6px 8px;margin-top:5px}
+.secHead{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:600;font-size:12.5px}
+.secDot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.secMeta{font-size:11.5px;color:var(--mut);margin-top:2px}
+.secBtn{padding:3px 8px;font-size:11px;min-height:26px;border-radius:6px;text-align:center;flex:none}
+.secBtn.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+
+/* =========================================================================
+   BLOCO 4: ALERTAS HIDRÁULICOS, CARTÕES DE CÁLCULO E HUD FLUTUANTE 3D
+   ========================================================================= */
+.hydAlert{margin-top:6px;padding:6px 8px;border-radius:8px;font-size:12px;font-weight:600;border:1px solid #d97706;background:rgba(245,158,11,.14);color:#b45309}
+.hydAlert.err{border-color:#dc2626;background:rgba(220,38,38,.14);color:#b91c1c}
+.hydOk{margin-top:6px;padding:5px 8px;border-radius:8px;font-size:11.5px;border:1px solid #16a34a;background:rgba(22,163,74,.1);color:#15803d}
+.calcBox{margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--chip);padding:6px 8px;font-size:12px}
+.calcBox h4{margin:6px 0 3px;font-size:11.5px;color:var(--acc);text-transform:uppercase;letter-spacing:.3px}
+.calcBox h4:first-child{margin-top:0}
+.kv{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.kv:last-child{border-bottom:0}
+.kv span:first-child{color:var(--mut)}
+.kv b{font-weight:700;text-align:right}
+.pillTag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:700;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.matCat{margin-top:7px;font-weight:700;font-size:11.5px;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:2px}
+
+/* HUD sobreposto no viewport 3D — otimizado para mobile e desktop */
+#hudTop{position:absolute;top:max(10px,env(safe-area-inset-top,10px));left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none;z-index:10}
+#hudTop .grp{display:flex;gap:4px;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(10px);padding:4px;border-radius:12px;border:1px solid var(--line);pointer-events:auto;max-width:100%;overflow-x:auto;box-shadow:var(--shadow)}
+#hudTop button{padding:5px 9px;font-size:12px;font-weight:600;border-radius:8px;text-align:center;white-space:nowrap;min-height:32px;border-color:transparent;background:transparent}
+#hudTop button:hover:not(.on){background:var(--soft)}
+#hudTop button.on{background:var(--acc);color:var(--on);border-color:var(--acc)}
+#hudScale{position:absolute;bottom:10px;right:10px;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(10px);padding:5px 9px;border-radius:10px;border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--ink);pointer-events:none;z-index:10;display:flex;align-items:center;gap:6px;box-shadow:var(--shadow)}
+#scaleBar{height:5px;width:54px;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);box-sizing:border-box}
+#focusBanner{position:absolute;bottom:8px;left:8px;background:var(--acc);color:var(--on);padding:4px 9px;border-radius:8px;font-size:11.5px;font-weight:600;display:none;align-items:center;gap:6px;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.2);max-width:calc(100% - 135px)}
+#focusBanner span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#focusBanner button{background:rgba(255,255,255,.22);color:var(--on);border:0;padding:3px 7px;font-size:11px;border-radius:5px;min-height:24px;flex:none}
+#touchHint{position:absolute;bottom:38px;left:8px;background:var(--panel);background:color-mix(in srgb,var(--panel) 84%,transparent);backdrop-filter:blur(4px);padding:3px 8px;border-radius:6px;border:1px solid var(--line);font-size:11px;color:var(--mut);pointer-events:none;z-index:9}
+@media(min-width:820px){#touchHint{display:none}}
+@media(max-width:420px){
+#hudTop button{padding:4px 6px;font-size:11px;min-height:30px}
+#chips{grid-template-columns:1fr}
+#irrSp{grid-template-columns:1fr}
+.row{flex-wrap:wrap}
+.row label{min-width:calc(50% - 4px)}
+}
+</style>
+</head>
+<body>
+<!-- =========================================================================
+     ESTRUTURA PRINCIPAL: PAINEL LATERAL DE CONTROLES + ÁREA DE RENDERIZAÇÃO 3D
+     ========================================================================= -->
+<div id="app">
+<aside id="panel">
+<div id="panelBar">
+<span id="panelStatus" style="font-size:12.5px;font-weight:700;color:var(--acc)">Controles e ferramentas</span>
+<button id="panelToggle" type="button">Recolher painel ▼</button>
+</div>
+<h1>ESTÚDIO AGROFLORESTAL</h1>
+<p style="font-size:11.5px;margin:2px 0 4px">Elaborado por: José Renato Magno Xavier (Eng. Agrônomo, Mestre em Agronomia, Especialista em Irrigação e Gestão de Recursos Hídricos, Extensionista Agropecuário - Rurap/GEA/AP)</p>
+
+
+<!-- =========================================================================
+     NAVEGAÇÃO POR ABAS DO ESTÚDIO (ÁREA, PLANTIO, IRRIGAÇÃO, ESPÉCIES, MODELOS, RELATÓRIO)
+     ========================================================================= -->
+<div class="tabs" role="tablist">
+<button id="b5" class="on" type="button">Área/Proj.</button>
+<button id="b1" type="button">Plantio</button>
+<button id="b4" type="button">Irrigação</button>
+<button id="b2" type="button">Espécies</button>
+<button id="b6" type="button">Modelos</button>
+<button id="b3" type="button">Relatório</button>
+</div>
+
+<!-- =========================================================================
+     ABA 1: PLANTIO, GRADE, LINHA DO TEMPO (0–20 ANOS) E ISOLAMENTO DE ESTRATOS
+     ========================================================================= -->
+
+<div id="t1" hidden>
+<p class="hint">Fluxo: 1) Escolha a espécie · 2) Plante no terreno ou em grade · 3) Simule a sucessão (0–20 anos) · 4) Salve ou analise.</p>
+
+<details class="sec" open><summary>1. Seleção da espécie e ferramenta</summary>
+<div class="seg"><button id="tPlant" class="on" type="button">Plantar</button><button id="tDel" type="button">Remover</button></div>
+<div style="margin-top:8px"><input id="spSearch" type="search" placeholder="Filtrar espécie por nome..."></div>
+<div id="chips"></div>
+</details>
+
+<details class="sec">
+<summary>2. Plantio em grade (lote)</summary>
+<div class="row"><label>Entre plantas (m)<input id="sx" type="number" min=".5" step=".5" value="5"></label><label>Entre fileiras (m)<input id="sz" type="number" min=".5" step=".5" value="5"></label></div>
+<div class="row"><label>Início X (m)<input id="gx" type="number" step=".5" value="0"></label><label>Início Z (m)<input id="gz" type="number" step=".5" value="0"></label></div>
+<label>Idade de entrada no sistema (anos)<input id="tp" type="number" min="0" max="20" step=".5" value="0"></label>
+<div class="row"><button id="fill" class="pri" type="button">Preencher grade</button><button id="unfill" type="button">Remover grade</button></div>
+<p id="msg"></p>
+</details>
+
+<details class="sec">
+<summary>3. Tempo e sucessão (0 a 20 anos)</summary>
+<p class="hint">Use o botão <b>▶ Tempo</b> na barra superior do mapa 3D ou arraste a linha do tempo abaixo.</p>
+<label>Idade simulada <b id="vA">0,0</b> anos<input id="A" type="range" min="0" max="20" step=".1" value="0"></label>
+<label>Velocidade da simulação<select id="spd"><option value=".12">Muito lenta (1 ano / 8 s)</option><option value=".25">Lenta (1 ano / 4 s)</option><option value=".5" selected>Normal (1 ano / 2 s)</option><option value="1.5">Rápida (1 ano / 0,7 s)</option></select></label>
+<div style="margin-top:8px" id="strata"></div>
+</details>
+
+<details class="sec">
+<summary>4. Isolar estrato ou espécie</summary>
+<div class="row">
+<label style="margin-top:0">Filtrar por<select id="isoType"><option value="all">Mostrar tudo (normal)</option><option value="st">Por estrato sucessional</option><option value="sp">Por espécie</option></select></label>
+<label style="margin-top:0">Alvo<select id="isoVal" disabled><option value="">—</option></select></label>
+</div>
+<div class="seg" style="margin-top:6px"><button id="isoDim" class="on" type="button">Atenuar restantes</button><button id="isoHide" type="button">Ocultar restantes</button></div>
+</details>
+
+<details class="sec">
+<summary>5. Resumo do talhão e salvar modelo</summary>
+<div id="sum"></div>
+<div class="row" style="margin-top:10px"><input id="mNome" type="text" maxlength="60" placeholder="Nome do modelo" aria-label="Nome do modelo" style="flex:1"><button id="mSave" class="pri" type="button" style="width:auto;flex:none;padding:8px 12px">Salvar Modelo</button></div>
+<p id="mmsg"></p>
+</details>
+</div>
+
+<!-- =========================================================================
+     ABA 5: DIMENSÕES DO TALHÃO, PERSISTÊNCIA (JSON / LOCALSTORAGE) E LIMPEZA
+     ========================================================================= -->
+
+<div id="t5">
+<details class="sec" open><summary>Dimensões do quadro e visualização</summary>
+<div class="row">
+<label style="margin-top:0">Largura (m)<input id="W" type="number" min="5" max="1000" step="1" value="50"></label>
+<label style="margin-top:0">Comprimento (m)<input id="L" type="number" min="5" max="1000" step="1" value="50"></label>
+</div>
+<label class="ck"><input id="showScale" type="checkbox" checked> Exibir régua métrica 3D (5 em 5 m)</label>
+</details>
+
+<h2>Salvar e carregar projeto</h2>
+<p class="hint">O projeto é salvo automaticamente no navegador ou pode ser exportado em arquivo JSON.</p>
+<div class="row"><button id="pSave" class="pri" type="button">Salvar agora</button><button id="pLoad" type="button">Restaurar salvo</button></div>
+<div class="row"><button id="pExp" type="button">Exportar JSON</button><button id="pImp" type="button">Importar JSON</button></div>
+<input id="pFile" type="file" accept=".json,application/json" hidden>
+<p id="pmsg"></p><p id="pauto"></p>
+
+<h2>Limpeza do quadro</h2>
+<div class="row"><button id="clr" class="danger" type="button">Limpar todas as plantas</button></div>
+<div class="row"><button id="pClr" class="danger" type="button">Limpar projeto completo</button></div>
+</div>
+
+<!-- =========================================================================
+     ABA 4: DIMENSIONAMENTO AGRONÔMICO E HIDRÁULICO DE IRRIGAÇÃO LOCALIZADA
+     ========================================================================= -->
+
+<div id="t4" hidden>
+<div class="row" style="margin-top:2px"><button id="iOn" type="button">💧 Ligar irrigação</button><button id="iOff" class="on" type="button">Desligar irrigação</button></div>
+<label class="ck"><input id="showI" type="checkbox" checked> Exibir cabeçal, válvulas, fluxo e tubos</label>
+<label class="ck"><input id="showTip" type="checkbox" checked> Mostrar informações ao passar o mouse</label>
+
+<div id="irrStatusStrip" class="calcBox" style="margin-top:8px"></div>
+
+<details class="sec" open>
+<summary>1. Espécies, emissor (NC / AC) e malha</summary>
+<p class="hint">Selecione as espécies que receberão emissores e defina o tipo de emissor, regime hidráulico e espaçamento da malha.</p>
+<div id="irrSp"></div>
+<hr style="border:0;border-top:1px solid rgba(255,255,255,.12);margin:10px 0">
+<div class="row">
+<label style="margin-top:0">Tipo de emissor<select id="emt"><option value="micro">Microaspersor</option><option value="gotejo">Gotejador pontual</option><option value="tubo">Tubo gotejador (linha)</option></select></label>
+<label style="margin-top:0">Regime hidráulico<select id="regMode"><option value="NC">Não Compensado (NC)</option><option value="AC">Autocompensado (AC)</option></select></label>
+</div>
+<div class="row">
+<label>Emissores / ponto<input id="np" type="number" min="1" max="6" step="1" value="1"></label>
+<label>Desloc. lateral (cm)<input id="dc" type="number" step="10" value="50"></label>
+</div>
+<div class="row"><label>Entre laterais (m)<input id="dl" type="number" min=".5" step=".5" value="5"></label><label>Entre emissores (m)<input id="de" type="number" min=".2" step=".1" value="5"></label></div>
+<div class="row"><label>Vazão nominal <b id="vF">40</b> L/h<input id="F" type="range" min="1" max="120" step="1" value="40"></label><label>Raio molhado <b id="vR">2,0</b> m<input id="R" type="range" min=".3" max="3.5" step=".1" value="2"></label></div>
+
+<label>Jato do microaspersor (animação)<select id="jetMode"><option value="rot">Rotativo 360° (3 braços)</option><option value="fan">Bailarina (leque 180°)</option><option value="simples">Simples (2 gotas, modo leve)</option></select></label>
+<p class="hint">Rotativo e bailarina: cerca de 1 gota a cada 5 L/h por emissor (4 a 20 gotas), proporcional à vazão.</p>
+
+<div id="ncParams" class="calcBox">
+<h4>Parâmetros do Emissor Não Compensado (q = K · Psˣ)</h4>
+<div class="row" style="margin-top:2px">
+<label style="margin-top:0">Coef. K<input id="emK" type="number" min="0.01" max="100" step="0.01" value="9.10"></label>
+<label style="margin-top:0">Expoente x<input id="emX" type="number" min="0.05" max="1.0" step="0.01" value="0.50"></label>
+<label style="margin-top:0">Fator M<input id="emM" type="number" min="1.5" max="3.5" step="0.1" value="2.5"></label>
+</div>
+<div class="row">
+<label style="margin-top:0">Uniformidade CU (%)<input id="emCU" type="number" min="75" max="99" step="1" value="90"></label>
+<label style="margin-top:0">Var. fabric. CVf<input id="emCVf" type="number" min="0.01" max="0.15" step="0.01" value="0.05"></label>
+</div>
+</div>
+
+<div id="acParams" class="calcBox" hidden>
+<h4>Faixa de Operação Autocompensado (x ≈ 0)</h4>
+<div class="row" style="margin-top:2px">
+<label style="margin-top:0">H mín. catálogo (mca)<input id="acPmin" type="number" min="1" max="50" step="0.5" value="5"></label>
+<label style="margin-top:0">Folga H mín. (mca)<input id="acFolga" type="number" min="0" max="15" step="0.5" value="1"></label>
+</div>
+<div class="row">
+<label style="margin-top:0">H máx. catálogo (mca)<input id="acPmax" type="number" min="5" max="80" step="1" value="30"></label>
+<label style="margin-top:0">PN máx. lateral (mca)<input id="acPN" type="number" min="5" max="60" step="1" value="25"></label>
+</div>
+</div>
+
+<label>Conexão do emissor na lateral (perda localizada Le)<select id="emConn">
+<option value="t4">Tipo 4 — Conectado na linha / microtubo (Le = 0,23 m)</option>
+<option value="t3">Tipo 3 — Inserido sobre a linha: pequeno (14,38·D⁻¹·⁸⁹)</option>
+<option value="t2">Tipo 2 — Inserido sobre a linha: padrão (18,91·D⁻¹·⁸⁷)</option>
+<option value="t1">Tipo 1 — Inserido sobre a linha: grande (23,04·D⁻¹·⁸⁴)</option>
+</select></label>
+
+<div class="row"><button id="iAdd" class="pri" type="button">Aplicar / atualizar</button><button id="iDel" type="button">Remover marcadas</button></div>
+<div class="row"><button id="iClr" class="danger" type="button">Limpar toda irrigação</button></div>
+<p id="imsg"></p>
+</details>
+
+<details class="sec">
+<summary>2. Demanda agronômica (Solo–Água–Planta)</summary>
+<p class="hint">Cálculo de Pw, Kl, ETloc, lâminas (IRN/ITN), turno de rega, tempo por setor (Ta) e unidades operacionais (Nu) a partir da malha definida na Etapa 1.</p>
+<div class="row">
+<label style="margin-top:0">ETo máx. (mm/dia)<input id="agrEto" type="number" min="0.5" max="15" step="0.1" value="5.0"></label>
+<label style="margin-top:0">Kc da cultura<input id="agrKc" type="number" min="0.2" max="1.8" step="0.05" value="1.05"></label>
+<label style="margin-top:0">Eficiência Ea (%)<input id="agrEa" type="number" min="60" max="98" step="1" value="90"></label>
+</div>
+<label>Equação do fator Kl (redução por área molhada)<select id="agrKlMet">
+<option value="keller">Keller: Kl = P/100 + 0,15·(1 − P/100)</option>
+<option value="fereres">Fereres (1981): Kl = 1,09·(P/100) + 0,30 (P entre 20 e 65 %)</option>
+<option value="bernardo">Bernardo (2009): Kl = P/100</option>
+<option value="kb">Keller & Bliesner (1990): Kl = 0,1·√P</option>
+</select></label>
+<div class="row">
+<label>CC (% massa)<input id="agrCC" type="number" min="5" max="60" step="0.5" value="24"></label>
+<label>PM (% massa)<input id="agrPM" type="number" min="1" max="40" step="0.5" value="11"></label>
+<label>Dens. da (kg/dm³)<input id="agrDa" type="number" min="0.8" max="2.0" step="0.05" value="1.35"></label>
+</div>
+<div class="row">
+<label>Raiz Z (cm)<input id="agrZ" type="number" min="10" max="150" step="5" value="40"></label>
+<label>Fator disp. f<input id="agrF" type="number" min="0.1" max="0.8" step="0.05" value="0.40"></label>
+<label>Tid (h/dia)<input id="agrTid" type="number" min="1" max="24" step="0.5" value="12"></label>
+</div>
+<label>Turno de rega adotado TR (dias · 0 = auto máx.)<input id="agrTR" type="number" min="0" max="15" step="1" value="1"></label>
+<div id="agrOut" class="calcBox"></div>
+</details>
+
+<details class="sec">
+<summary>3. Setorização, cabeçal e cavaletes</summary>
+<p class="hint">Defina o sentido e o número de setores (comparando com Nu recomendado na Etapa 2), a posição do cabeçal, a derivação e a abertura dos cavaletes.</p>
+
+<div class="grpH">Setorização</div>
+<label style="margin-top:0">Sentido da setorização<select id="secDir"><option value="z">Comprimento Z (faixas ao longo de Z)</option><option value="x">Largura X (faixas ao longo de X)</option><option value="grid">Grade X × Z</option></select></label>
+<div id="secGridBox" class="row" style="display:none"><label>Setores em X<input id="nSecX" type="number" min="1" max="6" step="1" value="2"></label><label>Setores em Z<input id="nSecZ" type="number" min="1" max="6" step="1" value="2"></label></div>
+<label style="margin-top:0">Nº de setores<input id="nSec" type="number" min="1" max="12" step="1" value="1"></label>
+
+<div class="grpH">Cabeçal e linha principal</div>
+<label style="margin-top:0">Posição do cabeçal<select id="ent">
+<option value="lat">Lateral esquerda (X = -L/2)</option>
+<option value="latR">Lateral direita (X = +L/2)</option>
+<option value="mid">Eixo central da área (X = 0)</option>
+<option value="top">Cabeceira superior (Z = -C/2)</option>
+<option value="bot">Cabeceira inferior (Z = +C/2)</option>
+</select></label>
+
+<div class="grpH">Derivação</div>
+<label style="margin-top:0">Posição em relação às laterais<select id="derPos"><option value="auto">Automática (conforme a entrada de água)</option><option value="left">Início das laterais, borda −X</option><option value="right">Início das laterais, borda +X</option><option value="center">Centro das laterais (laterais para os dois lados)</option><option value="free">Ponto livre (% da largura do setor)</option></select></label>
+<div id="derPctBox" style="display:none"><label>Posição padrão (% da largura do setor: 0 = −X, 100 = +X)<input id="derPct" type="number" min="0" max="100" step="5" value="50"></label><p class="hint">Alterar este valor aplica a todos os setores. Depois ajuste cada setor na lista de cavaletes, abaixo.</p></div>
+<label style="margin-top:0">Sentido da derivação (a partir do cavalete)<select id="derDir">
+<option value="both">Bilateral (ambos os lados)</option>
+<option value="plus">Unilateral (+Z / jusante)</option>
+<option value="minus">Unilateral (-Z / montante)</option>
+</select></label>
+
+<div class="grpH">Cavaletes</div>
+<p class="hint">Cavalete compacto: comprimento fixo, junto à derivação. A distância até a derivação vira tubulação principal e entra no comprimento e na perda de carga da principal.</p>
+<div id="irrActList"></div>
+</details>
+
+<details class="sec">
+<summary>4. Hidráulica (Laterais, Derivação e Principal)</summary>
+<p class="hint">Flamant (&lt; 50 mm) com fator F e Hazen-Williams (≥ 50 mm, C=140). Desnível: + aclive / − declive.</p>
+<div class="row">
+<label style="margin-top:0">Ø int. lateral (mm)<select id="dLat">
+<option value="13">13 mm (PE PN30)</option>
+<option value="16" selected>16 mm (PE PN30/40)</option>
+<option value="20">20 mm (PE PN40)</option>
+<option value="25">25 mm (PE PN40)</option>
+</select></label>
+<label style="margin-top:0">Ø int. derivação<select id="dDer">
+<option value="0" selected>Automático (≤ Vmáx deriv.)</option>
+<option value="32">32 mm (35 ext.)</option>
+<option value="37.2">37,2 mm (40 PN40)</option>
+<option value="47.2">47,2 mm (50 PN40)</option>
+<option value="56.8">56,8 mm (60 PN40)</option>
+<option value="70.6">70,6 mm (75 PN40)</option>
+</select></label>
+</div>
+<div class="row">
+<label style="margin-top:0">Ø int. principal<select id="dPri">
+<option value="0" selected>Automático (≤ Vmáx princ.)</option>
+<option value="47.2">47,2 mm (50 PN40)</option>
+<option value="56.8">56,8 mm (60 PN40)</option>
+<option value="70.6">70,6 mm (75 PN40)</option>
+<option value="80.0">80,0 mm (85 PN40)</option>
+<option value="94.4">94,4 mm (100 PN40)</option>
+</select></label>
+<label style="margin-top:0">Desn. lateral ΔZ (m)<input id="dzLat" type="number" min="-20" max="20" step="0.1" value="0"></label>
+</div>
+<div class="row">
+<label style="margin-top:0">Vmáx deriv. (m/s)<input id="vMaxDer" type="number" min="0.5" max="5.0" step="0.1" value="3.0"></label>
+<label style="margin-top:0">Vmáx princ. (m/s)<input id="vMaxPri" type="number" min="0.5" max="4.0" step="0.1" value="1.5"></label>
+<label style="margin-top:0">Vmáx sucção (m/s)<input id="vMaxSuc" type="number" min="0.3" max="2.5" step="0.1" value="1.0"></label>
+</div>
+<div class="row">
+<label style="margin-top:0">Desn. derivação ΔZ (m)<input id="dzDer" type="number" min="-30" max="30" step="0.1" value="0"></label>
+<label style="margin-top:0">Desn. principal ΔZ (m)<input id="dzPri" type="number" min="-50" max="50" step="0.5" value="0"></label>
+</div>
+<div id="hydOut" class="calcBox"></div>
+</details>
+
+<details class="sec">
+<summary>5. Sucção e conjunto motobomba (Hman)</summary>
+<p class="hint">Velocidade máxima de sucção ≤ 1,0 m/s e margem de segurança Netafim (2014) para seleção da bomba.</p>
+<div class="row">
+<label style="margin-top:0">Comp. sucção (m)<input id="lSuc" type="number" min="1" max="50" step="0.5" value="6"></label>
+<label style="margin-top:0">Ø int. sucção<select id="dSuc">
+<option value="0" selected>Automático (≤ Vmáx sucção)</option>
+<option value="47.2">47,2 mm (50 mm)</option>
+<option value="56.8">56,8 mm (60 mm)</option>
+<option value="70.6">70,6 mm (75 mm)</option>
+<option value="80.0">80,0 mm (85 mm)</option>
+<option value="94.4">94,4 mm (100 mm)</option>
+</select></label>
+<label style="margin-top:0">Desn. sucção Hgs (m)<input id="hgs" type="number" min="0" max="15" step="0.2" value="2.0"></label>
+</div>
+<div class="row">
+<label style="margin-top:0">hf filtros (mca)<input id="hfFilt" type="number" min="0" max="15" step="0.5" value="3.0"></label>
+<label style="margin-top:0">hf cavalete (mca)<input id="hfCav" type="number" min="0" max="10" step="0.5" value="2.0"></label>
+<label style="margin-top:0">Rend. bomba (%)<input id="mbRend" type="number" min="35" max="85" step="1" value="65"></label>
+</div>
+<div id="pumpOut" class="calcBox"></div>
+</details>
+
+<details class="sec">
+<summary>6. Quantitativo e contagem de materiais</summary>
+<p class="hint">Contagem agrupada por subsistema conforme Barros (Cap. 8.9) e equações de conectores Netafim (2014).</p>
+<div class="row">
+<label style="margin-top:0">Rolo lateral (m)<input id="lRolo" type="number" min="100" max="2000" step="50" value="500"></label>
+<label style="margin-top:0">Margem conexões (%)<input id="matMarg" type="number" min="0" max="25" step="1" value="5"></label>
+</div>
+<div id="matOut" class="calcBox"></div>
+</details>
+</div>
+
+<!-- =========================================================================
+     ABA 2: CADASTRO, EDIÇÃO E PARÂMETROS AGRONÔMICOS DAS ESPÉCIES
+     ========================================================================= -->
+
+<div id="t2" hidden>
+<details class="sec"><summary>Cadastro e parâmetros da espécie</summary>
+<p class="hint">Edite parâmetros agronômicos ou crie novas espécies (disponíveis automaticamente no plantio e na irrigação).</p>
+<label>Selecionar espécie<select id="eS"></select></label>
+<div class="row"><button id="eNew" type="button">+ Nova espécie</button><button id="eDel" class="danger" type="button">Excluir espécie</button></div>
+
+<details class="sec">
+<summary>Identificação e porte</summary>
+<label>Nome comum<input id="eN" type="text"></label>
+<label>Nome científico<input id="eC" type="text"></label>
+<div class="row"><label>Categoria<select id="eK"><option value="c">Ciclo curto e cobertura</option><option value="p">Frutíferas e perenes</option><option value="f">Florestais</option></select></label><label>Estrato<select id="eT"></select></label></div>
+<div class="row"><label>Modelo 3D<select id="eM"></select></label><label>Cor da copa<input id="eL" type="color"></label></div>
+<div class="row"><label>Altura adulta (m)<input id="eH" type="number" min=".2" max="60" step=".5"></label><label>Anos até porte adulto<input id="eA" type="number" min=".1" max="40" step=".1"></label></div>
+</details>
+
+<details class="sec">
+<summary>Ciclo, manejo e espaçamento padrão</summary>
+<div class="row"><label>Sai aos (anos; 0 = fica)<input id="eO" type="number" min="0" max="60" step=".1"></label><label>Renovação (anos; 0 = não)<input id="eR" type="number" min="0" max="60" step=".5"></label></div>
+<div class="row"><label>Poda a cada (anos; 0 = não)<input id="eP" type="number" min="0" max="20" step=".5"></label><label>Plantas por cova<input id="eV" type="number" min="1" max="10" step="1"></label></div>
+<div class="row"><label>Espaç. plantas (m)<input id="eX" type="number" min=".5" step=".5"></label><label>Espaç. fileiras (m)<input id="eZ" type="number" min=".5" step=".5"></label></div>
+<label>Produto / uso<input id="eU" type="text"></label>
+<label>Observações técnicas<textarea id="eB" rows="3"></textarea></label>
+</details>
+
+<div class="row" style="margin-top:10px"><button id="eSave" class="pri" type="button">Salvar alterações na espécie</button></div>
+<p id="eMsg"></p>
+</details>
+</div>
+
+<!-- =========================================================================
+     ABA 6: BIBLIOTECA DE ARRANJOS AGROFLORESTAIS PRÉ-CONFIGURADOS E SALVOS
+     ========================================================================= -->
+
+<div id="t6" hidden>
+<h2>Modelos de sistemas agroflorestais</h2>
+<p class="hint">Visualizar substitui o quadro atual pelo modelo escolhido. Para guardar o seu SAF como modelo, use “Salvar Modelo” na aba Plantio.</p>
+<div id="mList"></div>
+<div class="row"><button id="mReset" type="button">Restaurar modelos padrão</button></div>
+<p id="mmsg2"></p>
+</div>
+
+<!-- =========================================================================
+     ABA 3: RELATÓRIO TÉCNICO E DOCUMENTO FORMATADO PARA IMPRESSÃO / PDF
+     ========================================================================= -->
+
+<div id="t3" hidden>
+<h2>Relatório técnico do SAF</h2>
+<p class="hint">Resumo na idade atual e documento completo formatado para impressão ou PDF.</p>
+<label>Nome Produtor<input id="rProd" type="text" maxlength="120" autocomplete="off"></label>
+<label>Comunidade / Município<input id="rCom" type="text" maxlength="120" autocomplete="off"></label>
+<div class="row"><button id="rGen" class="pri" type="button">Abrir relatório completo / PDF</button></div>
+<div id="rpt"></div>
+</div>
+</aside>
+
+<!-- =========================================================================
+     VIEWPORT 3D: BARRA SUPERIOR DE CÂMERA/TEMPO, ESCALA DINÂMICA E CANVAS WEBGL
+     ========================================================================= -->
+<main id="view">
+<div id="hudTop">
+<div class="grp">
+<button id="hCamIso" class="on" type="button" title="Vista em perspectiva">Perspectiva</button>
+<button id="hCamTop" type="button" title="Vista superior (croqui)">Topo</button>
+<button id="hCamSide" type="button" title="Vista de perfil (estratos)">Perfil</button>
+<button id="hCamFit" type="button" title="Enquadrar área">Enquadrar</button>
+</div>
+<div class="grp">
+<button id="hPlayToggle" type="button" title="Avançar ou pausar o tempo">▶ Tempo</button>
+<button id="hIrrToggle" type="button" title="Ligar ou desligar a irrigação">Irrigação: Desligada</button>
+</div>
+</div>
+<div id="touchHint">1 dedo: girar/plantar · 2 dedos: zoom e mover</div>
+<div id="focusBanner"><span id="focusText">Filtro ativo</span><button id="focusClear">Limpar</button></div>
+<div id="hudScale"><div id="scaleBar"></div><span id="scaleLabel">10 m</span></div>
+<canvas id="cv"></canvas>
+</main>
+</div>
+
+<!-- =========================================================================
+     MODAL DE RELATÓRIO COMPLETO PARA IMPRESSÃO / EXPORTAÇÃO PDF
+     ========================================================================= -->
+<div id="doc" hidden><div class="dbar"><button id="dPrint" class="pri">Imprimir / salvar PDF</button><button id="dClose">Fechar</button></div><div id="docb"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>if(typeof THREE==='undefined'){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" crossorigin="anonymous"><\/script>')}</script>
+<script>
+(function(){
+/* =========================================================================
+ * BLOCO 1: UTILITÁRIOS DOM, GERENCIAMENTO DE MEMÓRIA WEBGL E CONSTRUTORES 3D
+ * Funções auxiliares de DOM, descarte de geometrias/materiais e montagem procedural de troncos, copas e frutos.
+ * ========================================================================= */
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+if(typeof THREE==='undefined'){
+$('view').innerHTML='<div style="padding:24px;color:var(--ink)"><b>Não foi possível carregar o motor 3D (Three.js).</b><p style="margin-top:8px">Verifique a conexão com a internet para carregar a biblioteca ou utilize uma cópia local do arquivo <code>three.min.js</code>.</p></div>';
+return;
+}
+function disposeGeo(g){if(g&&g.dispose)g.dispose()}
+function disposeMat(m){if(!m)return;if(Array.isArray(m))m.forEach(disposeMat);else if(m.dispose)m.dispose()}
+function disposeObj(o){if(!o)return;if(o.geometry)disposeGeo(o.geometry);if(o.material)disposeMat(o.material)}
+
+const dummy=new THREE.Object3D();dummy.rotation.order='YXZ';
+function M(px,py,pz,rx,ry,rz,sx,sy,sz){sx=sx||1;sy=sy||sx;sz=sz||sx;dummy.position.set(px,py,pz);dummy.rotation.set(rx||0,ry||0,rz||0);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();return dummy.matrix.clone()}
+function add(t,k,g,m){if(t.lo&&g===ico)g=ico0;const q=g.index?g.toNonIndexed():g.clone();q.applyMatrix4(m);t[k].push(q)}
+function merge(a){let n=0;a.forEach(g=>n+=g.attributes.position.array.length);const p=new Float32Array(n);let o=0;a.forEach(g=>{p.set(g.attributes.position.array,o);o+=g.attributes.position.array.length;disposeGeo(g)});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.computeVertexNormals();return g}
+const ico=new THREE.IcosahedronGeometry(1,1),ico0=new THREE.IcosahedronGeometry(1,0),LO={mandioca:1,milho:1,feijao:1,arroz:1,horta:1};
+const cyl=(r0,r1,h)=>{const g=new THREE.CylinderGeometry(r0,r1,h,6);g.translate(0,h/2,0);return g};
+const leafG=(w,l)=>{const g=new THREE.BoxGeometry(w,.03,l);g.translate(0,0,l/2);return g};
+function palm(t,x,z,H,n,l){add(t,'wood',cyl(.1,.06,H),M(x,0,z));for(let i=0;i<n;i++)add(t,'leaf',leafG(.3,l),M(x,H,z,.3+(i%2)*.5,i*6.283/n+x*5,0));add(t,'leaf',leafG(.2,l*.5),M(x,H,z,-1.1,0,0))}
+const B={
+acai:t=>{palm(t,0,0,10,8,2.8)},
+cupuacu:t=>{add(t,'wood',cyl(.14,.1,3.4),M(0,0,0));add(t,'leaf',ico,M(0,4.4,0,0,0,0,2,1.5,2));add(t,'leaf',ico,M(.9,5.4,.4,0,0,0,1.3,1,1.3));add(t,'fruit',ico,M(.4,3.4,.3,0,0,0,.18,.26,.18))},
+inga:t=>{add(t,'wood',cyl(.25,.18,6),M(0,0,0));[[0,8,0,3.4],[2.2,7.3,1,2.4],[-2,7.6,-1,2.5]].forEach(a=>add(t,'leaf',ico,M(a[0],a[1],a[2],0,0,0,a[3],a[3]*.65,a[3])))},
+cacau:t=>{add(t,'wood',cyl(.09,.07,1.6),M(0,0,0));add(t,'leaf',ico,M(0,2.5,0,0,0,0,1.7,1,1.7));[0,1.6,3.2,4.7].forEach(a=>add(t,'fruit',ico,M(Math.cos(a)*.3,1.7,Math.sin(a)*.3,0,0,0,.12,.2,.12)))},
+banana:t=>{add(t,'wood',cyl(.17,.14,2.8),M(0,0,0));for(let i=0;i<6;i++)add(t,'leaf',leafG(.8,2.2),M(0,2.8,0,-.15+(i%2)*.7,i*1.047,0))},
+mandioca:t=>{for(let i=0;i<4;i++){const a=i*1.57;add(t,'wood',cyl(.025,.02,1.4),M(Math.cos(a)*.15,0,Math.sin(a)*.15,.15,a,0));add(t,'leaf',ico,M(Math.cos(a)*.3,1.4,Math.sin(a)*.3,0,0,0,.35,.22,.35))}}
+};
+const tree=(h,r,c,cy,fl,fr)=>t=>{add(t,'wood',cyl(r,r*.7,h),M(0,0,0));add(t,'leaf',ico,M(0,cy,0,0,0,0,c,c*fl,c));[[.6,.2],[-.5,-.35],[.1,-.65]].forEach(o=>add(t,'leaf',ico,M(o[0]*c,cy-c*fl*.2,o[1]*c,0,0,0,c*.6,c*fl*.6,c*.6)));if(fr)for(let i=0;i<fr[1];i++){const a=i*2.1;add(t,'fruit',ico,M(Math.cos(a)*c*.7,cy-c*fl*.5,Math.sin(a)*c*.7,0,0,0,fr[0]))}};
+const bush=(h,c,fr)=>tree(h*.45,.06,c,h*.7,.8,fr);
+Object.assign(B,{
+pupunha:t=>{palm(t,.5,0,8,8,2.2);palm(t,-.3,.5,9,8,2.3);palm(t,-.3,-.5,7,8,2.1)},
+milho:t=>{add(t,'wood',cyl(.025,.02,2.3),M(0,0,0));for(let i=0;i<6;i++)add(t,'leaf',leafG(.14,1),M(0,.7+i*.28,0,.45,i*1.9,0));add(t,'fruit',ico,M(.08,1.4,0,0,0,0,.07,.18,.07));add(t,'fruit',ico,M(0,2.35,0,0,0,0,.06,.2,.06))},
+feijao:t=>{[[0,0],[.2,.1],[-.15,.15]].forEach(o=>add(t,'leaf',ico,M(o[0],.25,o[1],0,0,0,.25,.2,.25)));add(t,'fruit',ico,M(.15,.15,0,0,0,0,.05,.05,.12))},
+arroz:t=>{for(let i=0;i<9;i++)add(t,'leaf',leafG(.04,1.1),M(0,0,0,-1.2+(i%3)*.12,i*.7,0));add(t,'fruit',ico,M(0,1,0,0,0,0,.05,.25,.05))},
+horta:t=>{add(t,'wood',cyl(.03,.03,.5),M(0,0,0));for(let i=0;i<7;i++)add(t,'leaf',leafG(.36,.7),M(0,.5,0,-.3+(i%2)*.35,i*.9,0))},
+guarana:bush(3,1.4,[.1,5]),
+graviola:tree(2,.12,1.9,4,.9,[.35,3]),
+caja:tree(8,.3,3.6,11,.7),
+acerola:bush(3,1.5,[.12,6]),
+pimenta:t=>{add(t,'wood',cyl(.06,.06,3),M(0,0,0));add(t,'leaf',ico,M(0,1.8,0,0,0,0,.5,1.3,.5));[0,2,4].forEach(a=>add(t,'fruit',ico,M(Math.cos(a)*.45,1.5+a*.2,Math.sin(a)*.45,0,0,0,.07)))},
+castanha:tree(22,.6,7,27,.7,[.35,3]),
+andiroba:tree(18,.5,5,22,.8,[.3,3]),
+copaiba:tree(14,.45,4.5,18,.8),
+cumaru:tree(15,.45,4,19,.85,[.2,4]),
+seringueira:tree(14,.3,3.4,18,1.1),
+parica:tree(18,.3,3.2,22,.6),
+taxi:tree(8,.2,3,11,.8),
+sumauma:tree(28,.9,9,34,.5),
+jatoba:tree(16,.5,5.5,21,.8,[.3,3]),
+cedro:tree(17,.4,4.5,21,.9),
+maracuja:bush(2.5,1.3,[.1,4]),
+urucum:tree(2,.1,1.5,3.2,.8,[.12,4])
+});
+
+/* =========================================================================
+ * BLOCO 2: CATÁLOGO DE ESPÉCIES E CACHE DE INSTANCED MESHES
+ * Definição das espécies nativas/cultivadas, paletas de cores e geração das geometrias mescladas (tronco, folha, fruto).
+ * ========================================================================= */
+const SP={
+milho:{n:'Milho',d:'ciclo curto · 2,3 m',L:'#8fbf4f',W:'#9aa84e',F:'#e8c13a',e:0,s:[1,1]},
+feijao:{n:'Feijão',d:'caupi · ciclo curto · 0,5 m',L:'#5f9f45',W:'#8aa04e',F:'#b9a15a',e:0,s:[1,1]},
+arroz:{n:'Arroz',d:'ciclo curto · 1 m',L:'#9bc65a',W:'#9bc65a',F:'#d9c25a',e:0,s:[1,1]},
+horta:{n:'Hortaliças e PANCs',d:'couve, taioba, ervas · 0,9 m',L:'#3f9a4a',W:'#8fb060',F:'#ffffff',e:0,s:[1,1]},
+pupunha:{n:'Pupunha',d:'palmeira em touceira · 9 m',L:'#3f8a3c',W:'#8a7a5c',F:'#ffffff',e:3,s:[4,4]},
+guarana:{n:'Guaraná',d:'arbusto · 3 m',L:'#2f7a3a',W:'#6e5440',F:'#d2382b',e:1,s:[4,4]},
+graviola:{n:'Graviola',d:'frutífera · 6 m',L:'#3a7f3a',W:'#6e5440',F:'#7fa83c',e:1,s:[6,6]},
+caja:{n:'Cajá / Taperebá',d:'frutífera · 14 m',L:'#4f9142',W:'#7a6550',F:'#e5b83a',e:1,s:[10,10]},
+acerola:{n:'Acerola',d:'arbusto · 3 m',L:'#3f8a3f',W:'#6e5440',F:'#d4262e',e:1,s:[4,4]},
+pimenta:{n:'Pimenta-do-reino',d:'trepadeira em tutor · 3 m',L:'#2d6e36',W:'#8a8a80',F:'#c43a2f',e:1,s:[2,2]},
+castanha:{n:'Castanha-do-Brasil',d:'florestal · 30 m',L:'#2f6a35',W:'#7a6550',F:'#5a3a22',e:0,s:[15,15]},
+andiroba:{n:'Andiroba',d:'florestal · 28 m',L:'#2f7036',W:'#7a5a46',F:'#6b4a2a',e:0,s:[12,12]},
+copaiba:{n:'Copaíba',d:'florestal · 22 m',L:'#43803a',W:'#8a6a50',F:'#ffffff',e:0,s:[10,10]},
+cumaru:{n:'Cumaru',d:'florestal · 24 m',L:'#3b7a3d',W:'#7a6046',F:'#5e4a2e',e:0,s:[10,10]},
+seringueira:{n:'Seringueira',d:'látex · 24 m',L:'#2e7a3a',W:'#9a9285',F:'#ffffff',e:0,s:[4,8]},
+parica:{n:'Paricá',d:'crescimento rápido · 24 m',L:'#5f9a48',W:'#9a8e78',F:'#ffffff',e:0,s:[4,6]},
+taxi:{n:'Táxi-branco',d:'biomassa · 12 m',L:'#6aa34a',W:'#8a7a60',F:'#ffffff',e:0,s:[4,4]},
+sumauma:{n:'Sumaúma',d:'emergente · 36 m',L:'#3b7f45',W:'#8d8a7a',F:'#ffffff',e:0,s:[20,20]},
+jatoba:{n:'Jatobá',d:'florestal · 28 m',L:'#2f7338',W:'#7a5a40',F:'#6e4a2c',e:0,s:[15,15]},
+cedro:{n:'Cedro',d:'madeira nobre · 28 m',L:'#478a3f',W:'#7a6048',F:'#ffffff',e:0,s:[8,8]},
+acai:{n:'Açaí',d:'touceira manejada (3 estipes) · 10 m',L:'#4f8a3c',W:'#8b7d62',F:'#5a2d82',e:1,s:[5,5]},
+cupuacu:{n:'Cupuaçu',d:'frutífera · 6 m',L:'#3f7a3c',W:'#6e5440',F:'#8b6a4a',e:1,s:[6,6]},
+cacau:{n:'Cacau',d:'sub-bosque · 3,5 m',L:'#2f6b32',W:'#6e5440',F:'#e0a02b',e:1,s:[3,3]},
+banana:{n:'Banana',d:'sombra temporária · 4 m',L:'#7bb24a',W:'#b2bf6a',F:'#ffffff',e:1,s:[3,3]},
+inga:{n:'Ingá',d:'leguminosa de sombra · 11 m',L:'#5e9c45',W:'#6b5a46',F:'#ffffff',e:0,s:[10,10]},
+maracuja:{n:'Maracujá',d:'trepadeira em espaldeira · 2,5 m',L:'#2d6e36',W:'#8a7a5c',F:'#f2c94c',e:1,s:[3,3]},
+urucum:{n:'Urucum',d:'planta de serviço · 4,5 m',L:'#b23a48',W:'#7a5a46',F:'#c0392b',e:0,s:[6,6]},
+mandioca:{n:'Mandioca',d:'cultura anual · 1,6 m',L:'#76b34e',W:'#a98a63',F:'#ffffff',e:0,s:[1,1]}
+};
+const PC={acai:'#7e57c2',pimenta:'#5b8def',sumauma:'#8fd3ff',copaiba:'#26c6da',castanha:'#139e8e',inga:'#2e9b4f',graviola:'#b2e59e',horta:'#7bd34a',arroz:'#a8e6cf',andiroba:'#8a9a2e',parica:'#d4e157',seringueira:'#a7b1b7',taxi:'#fafafa',banana:'#fff176',milho:'#ffd600',caja:'#ff9100',pupunha:'#ff6e40',mandioca:'#f2e6c9',cupuacu:'#d9b38c',cedro:'#8e2b47',jatoba:'#2f4a8a',cacau:'#b5532b',guarana:'#e53935',acerola:'#f06292',feijao:'#ffab91',cumaru:'#c34fd1',maracuja:'#d4a017',urucum:'#bf360c'};
+for(const k in PC)SP[k].L=PC[k];
+const KM={wood:'W',leaf:'L',fruit:'F'};
+function tpl(id){
+const s=SP[id],mk=s.mdl||id,t={wood:[],leaf:[],fruit:[],lo:!!LO[mk]};
+if(s.geo)for(const k in s.geo)disposeGeo(s.geo[k]);
+if(s.mats)for(const k in s.mats)disposeMat(s.mats[k]);
+B[mk](t);s.geo={};s.mats={};
+for(const k in t)if(t[k].length){s.geo[k]=merge(t[k]);s.mats[k]=new THREE.MeshLambertMaterial({color:s[KM[k]]})}
+}
+for(const id in SP){SP[id].mdl=id;tpl(id)}
+
+
+/* =========================================================================
+ * BLOCO 3: CENA THREE.JS, ILUMINAÇÃO, TERRENO E CONTROLE DE SETORES
+ * Inicializa renderizador WebGL (com preserveDrawingBuffer para captura gráfica),
+ * sombras direcionais, plano do talhão e metadados visuais dos setores de irrigação.
+ * ========================================================================= */
+const cv=$('cv'),renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(45,1,.5,3000);
+const mq=matchMedia('(prefers-color-scheme: dark)');
+function theme(){const d=mq.matches;scene.background=new THREE.Color(d?'#18232c':'#cfe2e8');scene.fog=new THREE.Fog(d?'#18232c':'#cfe2e8',1200,2800)}
+theme();try{mq.addEventListener('change',theme)}catch(e){}
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b7a55,.75));
+const sun=new THREE.DirectionalLight(0xfff4dd,.85);sun.position.set(35,55,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:280});scene.add(sun);
+const outer=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),new THREE.MeshLambertMaterial({color:'#c9d0c0'}));outer.rotation.x=-Math.PI/2;outer.position.y=-.03;outer.receiveShadow=true;scene.add(outer);
+const field=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshLambertMaterial({color:'#8a6d4b'}));field.rotation.x=-Math.PI/2;field.receiveShadow=true;scene.add(field);
+let grid=null,scaleGroup=null,W=50,L=50,age=0,sel='acai',tool='plant';
+const pg=new THREE.Group(),irr=new THREE.Group();scene.add(pg,irr);
+let plants=[],uid=1,wetMats=[],sprays=[],FS=[],fp=[],flowMesh=null,dropData=[],dropMesh=null,on=false,play=false,ft=0,occ=new Map(),LS={},IM={},GK=[];for(const k in SP)LS[k]=[];
+
+const SEC_PALETTE=[
+{color:'#2d7dd2',wet:0x3898ec},
+{color:'#2e9b4f',wet:0x34c759},
+{color:'#e09f24',wet:0xf5b027},
+{color:'#8e44ad',wet:0xaf69ee},
+{color:'#e65100',wet:0xff7043},
+{color:'#00838f',wet:0x26c6da},
+{color:'#c2185b',wet:0xec407a},
+{color:'#558b2f',wet:0x8bc34a}
+];
+let numSectors=1;
+let sectorStates={1:true};
+let secPct={};
+function derPctOf(sid){if(secPct[sid]!==undefined)return secPct[sid];const p=parseFloat($('derPct').value);return clamp(isNaN(p)?50:p,0,100)}
+function getSectorMeta(sid){
+const pal=SEC_PALETTE[(sid-1)%SEC_PALETTE.length];
+if(sectorStates[sid]===undefined)sectorStates[sid]=true;
+return {id:sid,name:'Setor '+sid,color:pal.color,wet:pal.wet,open:sectorStates[sid]};
+}
+const EMITTERS={
+micro:{name:'Microaspersor',short:'Micro',defaultF:40,defaultR:2.0,defaultDe:5,defaultDl:5},
+gotejo:{name:'Gotejador pontual',short:'Gotejo',defaultF:4,defaultR:0.5,defaultDe:1,defaultDl:5},
+tubo:{name:'Tubo gotejador (linha)',short:'Tubo got.',defaultF:2,defaultR:0.4,defaultDe:0.5,defaultDl:5}
+};
+
+
+/* =========================================================================
+ * BLOCO 4: ISOLAMENTO DE ESTRATOS/ESPÉCIES E RÉGUA MÉTRICA 3D
+ * Controla atenuação/ocultação seletiva no 3D e desenha marcadores de escala a cada 5 m, 20 m ou 50 m.
+ * ========================================================================= */
+let iso={type:'all',val:'',mode:'dim'};
+function isMatchFilter(id){
+if(iso.type==='all'||!iso.val)return true;
+if(iso.type==='sp')return id===iso.val;
+if(iso.type==='st')return SP[id]&&SP[id].st===iso.val;
+return true;
+}
+function applyIsolation(){
+const active=iso.type!=='all'&&!!iso.val;
+const banner=$('focusBanner');
+if(active){
+const label=iso.type==='sp'?(SP[iso.val]?SP[iso.val].n:iso.val):(ST[iso.val]||iso.val);
+$('focusText').textContent=(iso.type==='sp'?'Espécie: ':'Estrato: ')+label;
+banner.style.display='flex';
+}else{
+banner.style.display='none';
+}
+for(const id in SP){
+const s=SP[id],m=IM[id];
+const match=isMatchFilter(id);
+if(s.mats){
+for(const k in s.mats){
+const mat=s.mats[k];
+if(!active||match){
+mat.transparent=false;
+mat.opacity=1;
+mat.depthWrite=true;
+}else{
+mat.transparent=true;
+mat.opacity=iso.mode==='hide'?0:.14;
+mat.depthWrite=false;
+}
+mat.needsUpdate=true;
+}
+}
+if(m&&m.ms){
+const n=m.map?m.map.length:0;
+const hide=active&&!match&&iso.mode==='hide';
+m.ms.forEach(x=>{x.visible=n>0&&!hide;x.castShadow=!active||match});
+}
+}
+}
+
+function makeLabelSprite(txt){
+const c=document.createElement('canvas');c.width=128;c.height=48;
+const ctx=c.getContext('2d');
+ctx.fillStyle='rgba(26,34,26,0.78)';
+ctx.beginPath();
+if(ctx.roundRect)ctx.roundRect(8,6,112,36,8);else ctx.rect(8,6,112,36);
+ctx.fill();
+ctx.font='bold 22px system-ui,sans-serif';
+ctx.fillStyle='#f6f7f0';
+ctx.textAlign='center';ctx.textBaseline='middle';
+ctx.fillText(txt,64,25);
+const tex=new THREE.CanvasTexture(c);
+const mat=new THREE.SpriteMaterial({map:tex,depthTest:false});
+const sp=new THREE.Sprite(mat);
+sp.scale.set(2.4,.9,1);
+return sp;
+}
+function clearScaleGroup(){
+if(!scaleGroup)return;
+while(scaleGroup.children.length){
+const c=scaleGroup.children[0];
+scaleGroup.remove(c);
+if(c.material&&c.material.map)c.material.map.dispose();
+disposeObj(c);
+}
+scene.remove(scaleGroup);
+scaleGroup=null;
+}
+function buildScaleRulers(){
+clearScaleGroup();
+if(!$('showScale')||!$('showScale').checked)return;
+scaleGroup=new THREE.Group();
+const zEdge=L/2+1.2,xEdge=-W/2-1.2;
+const linePts=[];
+linePts.push(-W/2,.04,zEdge,W/2,.04,zEdge);
+const stepR=Math.max(W,L)>300?50:(Math.max(W,L)>120?20:5);
+for(let x=-W/2;x<=W/2+.01;x+=stepR){
+const dist=Math.round(x+W/2);
+linePts.push(x,.04,zEdge-.35,x,.04,zEdge+.35);
+const sp=makeLabelSprite(dist+' m');
+sp.position.set(x,.55,zEdge+.8);
+scaleGroup.add(sp);
+}
+linePts.push(xEdge,.04,-L/2,xEdge,.04,L/2);
+for(let z=-L/2;z<=L/2+.01;z+=stepR){
+const dist=Math.round(z+L/2);
+linePts.push(xEdge-.35,.04,z,xEdge+.35,.04,z);
+if(dist>0){
+const sp=makeLabelSprite(dist+' m');
+sp.position.set(xEdge-.9,.55,z);
+scaleGroup.add(sp);
+}
+}
+const vx=-W/2-1.2,vz=-L/2-1.2;
+linePts.push(vx,0,vz,vx,30,vz);
+for(let y=5;y<=30;y+=5){
+linePts.push(vx-.35,y,vz,vx+.35,y,vz);
+const sp=makeLabelSprite(y+' m');
+sp.position.set(vx-1.3,y,vz);
+scaleGroup.add(sp);
+}
+const g=new THREE.BufferGeometry();
+g.setAttribute('position',new THREE.Float32BufferAttribute(linePts,3));
+const lines=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3a254d'}));
+scaleGroup.add(lines);
+scene.add(scaleGroup);
+}
+
+
+/* =========================================================================
+ * BLOCO 5: DINÂMICA DE CRESCIMENTO, PLANTIO EM GRADE E SINCRONIZAÇÃO 3D
+ * Calcula porte por idade, poda/renovação/saída e atualiza matrizes das InstancedMeshes no cenário.
+ * ========================================================================= */
+function updateField(){
+field.scale.set(W,L,1);
+const shB=Math.max(80,Math.ceil(Math.max(W,L)*0.6));
+Object.assign(sun.shadow.camera,{left:-shB,right:shB,top:shB,bottom:-shB,far:Math.max(280,shB*4)});
+sun.shadow.camera.updateProjectionMatrix();
+if(grid){scene.remove(grid);disposeObj(grid);grid=null}
+const p=[];for(let x=-W/2;x<=W/2+.01;x+=5)p.push(x,.02,-L/2,x,.02,L/2);for(let z=-L/2;z<=L/2+.01;z+=5)p.push(-W/2,.02,z,W/2,.02,z);
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+grid=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#e8dcc0',transparent:true,opacity:.35}));scene.add(grid);
+buildScaleRulers();
+removeWhere(q=>Math.abs(q.x)>W/2+.01||Math.abs(q.z)>L/2+.01);
+refresh()}
+const pvt=(id,t0)=>{const a=age-t0,o=SP[id].out;return a>=0&&!(o>0&&a>=o)},pv=p=>pvt(p.sp,p.t0),tp=()=>clamp(+$('tp').value||0,0,20);
+const baseGr=(s,a)=>{const m=Math.max(.1,s.m),q=s.ren?a%s.ren:a;return clamp(.12+.88*Math.pow(q/m,.7),.12,1)};
+const pruneFactor=(s,a)=>{const m=Math.max(.1,s.m),q=s.ren?a%s.ren:a;if(!s.pod||q<=m*.5)return 1;const pIdx=Math.floor((q-m*.5)/s.pod)+1;const pPhase=((q-m*.5)%s.pod)/s.pod;return clamp(.52+.48*pPhase-(pIdx%2)*0.04,.45,1)};
+const gr=(s,a)=>baseGr(s,a)*(0.35+0.65*pruneFactor(s,a));
+function addPlant(id,x,z,t0){
+if(Math.abs(x)>W/2+.01||Math.abs(z)>L/2+.01)return -1;const k0=Math.round(x*2)+','+Math.round(z*2),a0=t0||0,b0=a0+(SP[id].out>0?SP[id].out:1e9);if((occ.get(k0)||[]).some(q=>{const o=SP[q.sp].out;return a0<q.t0+(o>0?o:1e9)&&q.t0<b0}))return 0;
+const k=Math.round(x*2)+','+Math.round(z*2),p={sp:id,x:x,z:z,k:k,t0:t0||0};occ.set(k,(occ.get(k)||[]).concat([p]));plants.push(p);LS[id].push(p);return 1}
+function removeWhere(f){let n=0;const keep=[];plants.forEach(p=>{if(f(p))n++;else keep.push(p)});if(n){plants=keep;occ=new Map();for(const id in SP)LS[id]=[];keep.forEach(p=>{LS[p.sp].push(p);occ.set(p.k,(occ.get(p.k)||[]).concat([p]))})}return n}
+function syncAll(){for(const id in SP){const a=LS[id].filter(pv),n=a.length,s=SP[id];let m=IM[id];if(!n&&!m)continue;
+if(!m||m.cap<n){if(m)m.ms.forEach(x=>{pg.remove(x);disposeGeo(x.geometry)});
+const cap=Math.max(64,Math.pow(2,Math.ceil(Math.log2(Math.max(1,n))))),ms=[],mats={};
+for(const k in s.geo){const x=new THREE.InstancedMesh(s.geo[k].clone(),s.mats[k],cap);x.instanceMatrix.setUsage(THREE.DynamicDrawUsage);x.castShadow=true;x.frustumCulled=false;x.userData.sp=id;x.userData.part=k;pg.add(x);ms.push(x);mats[k]=x.instanceMatrix}
+m=IM[id]={cap:cap,ms:ms,mats:mats}}
+m.map=a;const hk=s.h/s.h0;
+for(const k in m.mats){
+const ar=m.mats[k].array,isWood=(k==='wood');
+for(let i=0;i<n;i++){
+const o=i*16,p=a[i],da=age-p.t0,bg=baseGr(s,da)*hk,pf=pruneFactor(s,da);
+const sxz=isWood?bg:bg*pf;
+const sy=isWood?bg:bg*(0.72+0.28*pf);
+ar[o]=sxz;ar[o+5]=sy;ar[o+10]=sxz;ar[o+15]=1;ar[o+12]=p.x;ar[o+14]=p.z;
+}
+m.mats[k].needsUpdate=true;
+}
+m.ms.forEach(x=>{x.count=n;x.visible=n>0})}
+applyIsolation()}
+function fill(id,sx,sz,x0,z0){const r={a:0,o:0,f:0};for(let x=x0;x<=W/2+1e-6;x+=sx)for(let z=z0;z<=L/2+1e-6;z+=sz){const c=addPlant(id,Math.round(x*2)/2,Math.round(z*2)/2,tp());if(c>0)r.a++;else if(c===0)r.o++;else r.f++}return r}
+function clearAll(){removeWhere(()=>true)}
+
+
+/* =========================================================================
+ * BLOCO 6: MODELAGEM 3D DA REDE HIDRÁULICA (CABEÇAL, CAVALETES, TUBOS E EMISSORES)
+ * Constrói tubulações principal, derivações e laterais por setor, além das partículas de fluxo e bulbos molhados.
+ * ========================================================================= */
+function clearIrr(){
+while(irr.children.length){
+const c=irr.children[0];
+irr.remove(c);
+disposeObj(c);
+}
+wetMats=[];sprays=[];FS=[];fp=[];flowMesh=null;dropData=[];dropMesh=null
+}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
+function pipe(list,a,b,r,secId,isMain,kind){
+const d=b.clone().sub(a),l=d.length();
+if(l<0.005)return 0;
+const g=new THREE.CylinderGeometry(r,r,l,6);
+g.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(UP,d.clone().normalize()),V(1,1,1)));
+list.push(g.toNonIndexed());disposeGeo(g);
+FS.push([a,b,l,secId||0,!!isMain,r,kind||(isMain?'main':'lat')]);
+return l;
+}
+function flowArrow(a,b,color){
+const d=b.clone().sub(a),l=d.length();
+if(l<1.4)return;
+const dir=d.clone().normalize();
+const pos=a.clone().add(b).multiplyScalar(.5).add(V(0,.16,0));
+const g=new THREE.ConeGeometry(.14,.34,8);
+const m=new THREE.Mesh(g,lam(color||'#38bdf8'));
+m.position.copy(pos);
+m.quaternion.setFromUnitVectors(UP,dir);
+irr.add(m);
+}
+let tipCur=null;const tipSet=t=>{tipCur=t};
+const lam=c=>new THREE.MeshLambertMaterial({color:c});
+function box(w,h,d,x,y,z,c){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),lam(c));m.position.set(x,y,z);m.castShadow=true;m.userData.tip=tipCur;irr.add(m);return m}
+function cylMesh(r0,r1,h,x,y,z,c,rx,rz){const m=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,h,12),lam(c));m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(rz)m.rotation.z=rz;m.castShadow=true;m.userData.tip=tipCur;irr.add(m);return m}
+
+let S={emit:0,micro:0,gotejo:0,tubo:0,len:0,mainLen:0,critMainLen:0,derLen:0,latLen:0,flow:0,openFlow:0,velMain:0,dnMain:75,dnDer:50,appRateMmH:0,activeSecCount:0,qVarPct:0,maxLatLen:0,maxLatFlowLh:0,maxLatEmits:0,sectors:{}};
+
+function buildControlHead(hx,hz,wx,wz,cx,cz,entMode){
+const isVert=(entMode==='top'||entMode==='bot'||entMode==='mid');
+tipSet('fonte');
+box(isVert?2.6:3.6,.12,isVert?3.4:2.4,hx,.06,hz,'#b8b9b2');
+cylMesh(.78,.82,.55,wx,.28,wz,'#9b9c94');
+const wd=new THREE.Mesh(new THREE.CircleGeometry(.6,16),lam('#21618c'));wd.rotation.x=-Math.PI/2;wd.position.set(wx,.56,wz);wd.userData.tip=tipCur;irr.add(wd);
+cylMesh(.07,.07,.65,wx,.55,wz,'#2d6aa3');
+if(!isVert){
+tipSet('bomba');box(.65,.42,.42,hx-.55,.33,hz,'#1f618d');
+cylMesh(.22,.22,.46,hx-.05,.34,hz,'#2980b9',0,Math.PI/2);
+tipSet('retencao');box(.22,.24,.24,hx+.3,.32,hz,'#7f8c8d');
+tipSet('filtro');cylMesh(.16,.16,.68,hx+.65,.52,hz,'#2c3e50');
+box(.36,.08,.36,hx+.65,.88,hz,'#e67e22');
+tipSet('hidro');cylMesh(.13,.13,.22,hx+1.0,.32,hz,'#d97706');
+cylMesh(.11,.11,.05,hx+1.0,.44,hz,'#fef3c7');
+tipSet('manometro');cylMesh(.03,.03,.28,hx+1.25,.55,hz,'#7f8c8d');
+cylMesh(.11,.11,.05,hx+1.25,.72,hz,'#ecf0f1',Math.PI/2,0);
+}else{
+tipSet('bomba');box(.42,.42,.65,hx,.33,hz-.55,'#1f618d');
+cylMesh(.22,.22,.46,hx,.34,hz-.05,'#2980b9',Math.PI/2,0);
+tipSet('retencao');box(.24,.24,.22,hx,.32,hz+.3,'#7f8c8d');
+tipSet('filtro');cylMesh(.16,.16,.68,hx,.52,hz+.65,'#2c3e50');
+box(.36,.08,.36,hx,.88,hz+.65,'#e67e22');
+tipSet('hidro');cylMesh(.13,.13,.22,hx,.32,hz+1.0,'#d97706');
+cylMesh(.11,.11,.05,hx,.44,hz+1.0,'#fef3c7');
+tipSet('manometro');cylMesh(.03,.03,.28,hx,.55,hz+1.25,'#7f8c8d');
+cylMesh(.11,.11,.05,hx,.72,hz+1.25,'#ecf0f1',0,Math.PI/2);
+}
+tipSet('quadro');box(.08,1.2,.08,cx,.6,cz,'#6b6b66');
+box(.58,.72,.22,cx,1.25,cz,'#d4d6cf');
+box(.09,.09,.04,cx+.16,1.45,cz+.12,on?'#2ecc71':'#e74c3c');
+box(.09,.09,.04,cx-.12,1.45,cz+.12,'#f1c40f');
+tipSet(null);
+}
+
+function buildCavalete(x,z,secMeta,dxStep,dzStep){
+tipSet({t:'cav',sid:secMeta.id});
+const cPipe='#245682';
+const cSec=secMeta.open?secMeta.color:'#7f8c8d';
+box(.65,.06,.65,x,.03,z,'#9ea39b');
+cylMesh(.055,.055,.62,x,.42,z,cPipe);
+box(.15,.15,.15,x,.72,z,cPipe);
+const tx=x+dxStep,tz=z+dzStep;
+const mx=(x+tx)/2,mz=(z+tz)/2;
+const len=Math.hypot(dxStep,dzStep);
+if(Math.abs(dxStep)>=Math.abs(dzStep)){
+cylMesh(.05,.05,len,mx,.72,mz,cPipe,0,Math.PI/2);
+box(.22,.2,.2,x+dxStep*.36,.72,z,'#34495e');
+cylMesh(.14,.14,.05,x+dxStep*.36,.87,z,cSec);
+box(.28,.045,.055,x+dxStep*.36,.91,z,secMeta.open?'#ffffff':'#2c3e50',0,secMeta.open?0:Math.PI/2);
+cylMesh(.025,.025,.18,x+dxStep*.68,.82,z,'#7f8c8d');
+cylMesh(.06,.06,.11,x+dxStep*.68,.94,z,'#111827');
+}else{
+cylMesh(.05,.05,len,mx,.72,mz,cPipe,Math.PI/2,0);
+box(.2,.2,.22,x,.72,z+dzStep*.36,'#34495e');
+cylMesh(.14,.14,.05,x,.87,z+dzStep*.36,cSec);
+box(.28,.045,.055,x,.91,z+dzStep*.36,secMeta.open?'#ffffff':'#2c3e50',0,secMeta.open?0:Math.PI/2);
+cylMesh(.025,.025,.18,x,.82,z+dzStep*.68,'#7f8c8d');
+cylMesh(.06,.06,.11,x,.94,z+dzStep*.68,'#111827');
+}
+box(.14,.14,.14,tx,.72,tz,cSec);
+cylMesh(.048,.048,.63,tx,.405,tz,cSec);
+tipSet(null);
+}
+
+const SECG={dir:'z',nx:1,nz:1,n:1};
+function readSecCfg(){
+const d=($('secDir')&&$('secDir').value)||'z';
+const n=clamp(Math.round(+($('nSec')&&$('nSec').value)||1),1,12);
+let nx=1,nz=1;
+if(d==='x')nx=n;
+else if(d==='grid'){nx=clamp(Math.round(+$('nSecX').value||1),1,6);nz=clamp(Math.round(+$('nSecZ').value||1),1,6)}
+else nz=n;
+SECG.dir=d;SECG.nx=nx;SECG.nz=nz;SECG.n=nx*nz;
+return SECG;
+}
+function toggleDerUI(){$('derPctBox').style.display=$('derPos').value==='free'?'':'none'}
+function toggleSecUI(){
+const g=$('secDir').value==='grid';
+$('secGridBox').style.display=g?'':'none';
+$('nSec').parentElement.style.display=g?'none':'';
+}
+function getSectorForPos(x,z,nSec){
+if(nSec<=1)return 1;
+const ix=Math.floor(clamp((x+W/2)/W,0,0.999999)*SECG.nx);
+const iz=Math.floor(clamp((z+L/2)/L,0,0.999999)*SECG.nz);
+return iz*SECG.nx+ix+1;
+}
+
+function rebuildIrr(){
+clearIrr();
+S={emit:0,micro:0,gotejo:0,tubo:0,len:0,mainLen:0,derLen:0,latLen:0,flow:0,openFlow:0,velMain:0,dnMain:75,dnDer:50,appRateMmH:0,activeSecCount:0,qVarPct:0,maxLatLen:0,maxLatFlowLh:0,maxLatEmits:0,sectors:{}};
+const E=[],rowsBySec={};
+const entMode=$('ent').value||'lat';
+const derDir=$('derDir').value||'both';
+const nSec=readSecCfg().n;
+numSectors=nSec;
+
+for(let sid=1;sid<=nSec;sid++){
+const meta=getSectorMeta(sid);
+const ixs=(sid-1)%SECG.nx,izs=Math.floor((sid-1)/SECG.nx);
+const zMin=-L/2+izs*(L/SECG.nz),zMax=-L/2+(izs+1)*(L/SECG.nz);
+const xMin=-W/2+ixs*(W/SECG.nx),xMax=-W/2+(ixs+1)*(W/SECG.nx);
+S.sectors[sid]={id:sid,zMin:zMin,zMax:zMax,xMin:xMin,xMax:xMax,species:new Set(),emit:0,flow:0,derLen:0,latLen:0,open:meta.open};
+rowsBySec[sid]={};
+}
+
+for(const id in SP){
+const s=SP[id];const vp=LS[id].filter(pv);if(!s.act||!vp.length)continue;
+const c=s.cfg||{};
+const emt=EMITTERS[c.emt]?c.emt:'micro';
+const R0=c.r!=null?c.r:EMITTERS[emt].defaultR;
+const F0=c.f!=null?c.f:EMITTERS[emt].defaultF;
+const dl=Math.max(.5,c.dl||5);
+const de=Math.max(.2,c.de||5);
+const dc=c.dc||0;
+const np=clamp(c.np||1,1,6);
+
+const hs={};
+vp.forEach(p=>{const k=Math.floor(p.x/4)+','+Math.floor(p.z/4);(hs[k]=hs[k]||[]).push(p)});
+const near=(x,z)=>{
+const cx=Math.floor(x/4),cz=Math.floor(z/4);
+const reach=emt==='micro'?R0+.3:Math.max(R0+.45,1.1);
+for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){
+const a=hs[(cx+i)+','+(cz+j)];
+if(a&&a.some(p=>Math.hypot(p.x-x,p.z-z)<=reach))return true;
+}
+return false;
+};
+
+for(let z=-L/2+dl/2;z<=L/2+1e-6;z+=dl){
+for(let x=-W/2+de/2;x<=W/2+1e-6;x+=de){
+if(near(x,z)){
+const zl=Math.round((z+dc/100)*100)/100;
+const sid=getSectorForPos(x,zl,nSec);
+S.sectors[sid].species.add(s.n);
+if(!rowsBySec[sid][zl])rowsBySec[sid][zl]=[];
+for(let j=0;j<np;j++){
+const xe=x+(j-(np-1)/2)*(emt==='micro'?.5:.25);
+rowsBySec[sid][zl].push(xe);
+E.push({x:xe,z:zl,r:zl,rad:R0,fl:F0,sec:sid,emt:emt});
+S.sectors[sid].emit++;
+S.sectors[sid].flow+=F0/1000;
+if(emt==='micro')S.micro++;else if(emt==='gotejo')S.gotejo++;else S.tubo++;
+}
+}
+}
+}
+}
+if(!E.length)return;
+
+if(nSec>1){
+const divPts=[];
+for(let iz=1;iz<SECG.nz;iz++){const zd=-L/2+iz*(L/SECG.nz);divPts.push(-W/2,.035,zd,W/2,.035,zd)}
+for(let ix=1;ix<SECG.nx;ix++){const xd=-W/2+ix*(W/SECG.nx);divPts.push(xd,.035,-L/2,xd,.035,L/2)}
+const dgLine=new THREE.BufferGeometry();
+dgLine.setAttribute('position',new THREE.Float32BufferAttribute(divPts,3));
+const divMesh=new THREE.LineSegments(dgLine,new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:.65}));
+irr.add(divMesh);
+}
+
+const allZ=E.map(e=>e.r).sort((a,b)=>a-b);
+const z0=allZ[0],z1=allZ[allZ.length-1];
+const activeSecKeys=Object.keys(S.sectors).map(Number).filter(sid=>S.sectors[sid].emit>0).sort((a,b)=>a-b);
+
+let mx=0,hx=0,hz=0,wx=0,wz=0,cx=0,cz=0;
+if(entMode==='lat'){
+mx=-W/2-2.2;hx=mx-3.4;hz=(z0+z1)/2;wx=hx-2.2;wz=hz;cx=hx;cz=hz+1.4;
+}else if(entMode==='latR'){
+mx=W/2+2.2;hx=mx+3.4;hz=(z0+z1)/2;wx=hx+2.2;wz=hz;cx=hx;cz=hz+1.4;
+}else if(entMode==='mid'){
+mx=0;hx=0;hz=-L/2-4.8;wx=hx;wz=hz-2.2;cx=hx+1.5;cz=hz;
+}else if(entMode==='top'){
+mx=-W/2-2.2;hx=0;hz=-L/2-4.8;wx=hx;wz=hz-2.2;cx=hx+1.5;cz=hz;
+}else{
+mx=-W/2-2.2;hx=0;hz=L/2+4.8;wx=hx;wz=hz+2.2;cx=hx+1.5;cz=hz;
+}
+
+const secFlowsInit=activeSecKeys.map(sid=>S.sectors[sid].flow).filter(v=>v>0);
+const qSingleSecMax=secFlowsInit.length?Math.max.apply(null,secFlowsInit):(S.flow>0?S.flow:10);
+const qEstM3s=qSingleSecMax/3600;
+const vLimPri=clamp(+($('vMaxPri')&&$('vMaxPri').value)||1.5,0.5,4.0);
+const vLimDer=clamp(+($('vMaxDer')&&$('vMaxDer').value)||3.0,0.5,5.0);
+const pPriVis=(+$('dPri')&&+$('dPri').value>0)?{nom:+$('dPri').value+' mm',dInt:+$('dPri').value}:pickCommercialPipe(qEstM3s,vLimPri,47.2);
+const pDerVis=(+$('dDer')&&+$('dDer').value>0)?{nom:+$('dDer').value+' mm',dInt:+$('dDer').value}:pickCommercialPipe(qEstM3s/Math.max(1,nSec),vLimDer,29.4);
+S.dnMain=pPriVis.dInt;S.dnDer=pDerVis.dInt;
+const rMainPipe=clamp((pPriVis.dInt/1000)*1.05,.032,.11);
+const rDerPipe=clamp((pDerVis.dInt/1000)*1.25,.022,.075);
+
+const mains=[],latsBySec={};
+for(let sid=1;sid<=nSec;sid++)latsBySec[sid]=[];
+let mainLen=0,derLen=0,latLen=0;
+
+const cavCoords={};
+activeSecKeys.forEach((sid,idx)=>{
+const sc=S.sectors[sid];
+const ixs=(sid-1)%SECG.nx,stp=Math.min(1.3,(sc.zMax-sc.zMin)*0.8/Math.max(1,SECG.nx-1));
+const zMid=(sc.zMin+sc.zMax)/2+(SECG.nx>1?(ixs-(SECG.nx-1)/2)*stp:0);
+if(entMode==='mid'){
+const sideSign=(idx%2===0)?-1:1;
+const tier=Math.floor(idx/2);
+const xOffset=sideSign*(0.65+tier*0.35);
+cavCoords[sid]={x:xOffset,z:zMid,side:sideSign};
+}else{
+cavCoords[sid]={x:mx,z:zMid,side:entMode==='latR'?-1:1};
+}
+});
+
+const derPosV=($('derPos')&&$('derPos').value)||'auto';
+const pctRaw=parseFloat($('derPct')&&$('derPct').value),derPctV=clamp(isNaN(pctRaw)?50:pctRaw,0,100);
+activeSecKeys.forEach(sid=>{
+const sc=S.sectors[sid],cv=cavCoords[sid];
+let sx;
+if(derPosV==='left')sx=sc.xMin+0.35;
+else if(derPosV==='right')sx=sc.xMax-0.35;
+else if(derPosV==='center')sx=(sc.xMin+sc.xMax)/2;
+else if(derPosV==='free')sx=clamp(sc.xMin+(sc.xMax-sc.xMin)*derPctOf(sid)/100,sc.xMin+0.35,sc.xMax-0.35);
+else if(entMode==='latR')sx=sc.xMax-0.35;
+else if(entMode==='mid')sx=SECG.nx>1?(sc.xMin+sc.xMax)/2:cv.x+(cv.side||1)*0.95;
+else sx=sc.xMin+0.35;
+{const d=sx>=(entMode==='mid'?0:mx)?0.95:-0.95;cv.x=sx-d;cv.dx=d}
+});
+
+let maxMainDistToCav=0,critSecId=0,maxCritScore=-1;
+activeSecKeys.forEach(sid=>{
+const cav=cavCoords[sid];
+let dMain=0;
+if(entMode==='lat'){
+dMain=Math.max(0,mx-(hx+1.35))+Math.abs(cav.z-hz);
+}else if(entMode==='latR'){
+dMain=Math.max(0,(hx-1.35)-mx)+Math.abs(cav.z-hz);
+}else if(entMode==='mid'){
+dMain=Math.max(0,cav.z-(hz+1.35))+Math.abs(cav.x);
+}else if(entMode==='top'){
+const zTurn=-L/2-2.0;
+dMain=Math.max(0,zTurn-(hz+1.35))+Math.abs(mx-hx)+Math.abs(cav.z-zTurn);
+}else{
+const zTurn=L/2+2.0;
+dMain=Math.max(0,(hz-1.35)-zTurn)+Math.abs(mx-hx)+Math.abs(cav.z-zTurn);
+}
+if(entMode!=='mid')dMain+=Math.abs(cav.x-mx);
+S.sectors[sid].mainDist=dMain;
+const qSec=S.sectors[sid].flow||0;
+const score=Math.pow(Math.max(0.01,qSec),1.852)*Math.max(1,dMain);
+if(score>maxCritScore){maxCritScore=score;maxMainDistToCav=dMain;critSecId=sid;}
+});
+S.critMainLen=maxMainDistToCav;
+S.critSecId=critSecId;
+
+const cavZs=activeSecKeys.map(sid=>cavCoords[sid].z);
+if(entMode==='lat'){
+const mZ0=Math.min(hz,Math.min.apply(null,cavZs));
+const mZ1=Math.max(hz,Math.max.apply(null,cavZs));
+mainLen+=pipe(mains,V(hx+1.35,.12,hz),V(mx,.12,hz),rMainPipe,0,true,'main');
+flowArrow(V(hx+1.35,.12,hz),V(mx,.12,hz),'#38bdf8');
+mainLen+=pipe(mains,V(mx,.12,mZ0),V(mx,.12,mZ1),rMainPipe,0,true,'main');
+mainLen+=pipe(mains,V(wx,.3,wz),V(hx-.8,.3,hz),rMainPipe*.75,0,true,'main');
+}else if(entMode==='latR'){
+const mZ0=Math.min(hz,Math.min.apply(null,cavZs));
+const mZ1=Math.max(hz,Math.max.apply(null,cavZs));
+mainLen+=pipe(mains,V(hx-1.35,.12,hz),V(mx,.12,hz),rMainPipe,0,true,'main');
+flowArrow(V(hx-1.35,.12,hz),V(mx,.12,hz),'#38bdf8');
+mainLen+=pipe(mains,V(mx,.12,mZ0),V(mx,.12,mZ1),rMainPipe,0,true,'main');
+mainLen+=pipe(mains,V(wx,.3,wz),V(hx+.8,.3,hz),rMainPipe*.75,0,true,'main');
+}else if(entMode==='mid'){
+const mZ0=hz+1.35;
+const mZ1=Math.max.apply(null,cavZs);
+mainLen+=pipe(mains,V(0,.12,mZ0),V(0,.12,mZ1),rMainPipe,0,true,'main');
+flowArrow(V(0,.12,mZ0),V(0,.12,Math.min(mZ1,-L/2+2)),'#38bdf8');
+activeSecKeys.forEach(sid=>{
+const cav=cavCoords[sid];
+if(Math.abs(cav.x)>0.01){
+mainLen+=pipe(mains,V(0,.12,cav.z),V(cav.x,.12,cav.z),rMainPipe*.85,0,true,'main');
+}
+});
+mainLen+=pipe(mains,V(wx,.3,wz),V(hx,.3,hz-.8),rMainPipe*.75,0,true,'main');
+}else if(entMode==='top'){
+const zTurn=-L/2-2.0;
+const mZ1=Math.max.apply(null,cavZs);
+mainLen+=pipe(mains,V(hx,.12,hz+1.35),V(hx,.12,zTurn),rMainPipe,0,true,'main');
+mainLen+=pipe(mains,V(hx,.12,zTurn),V(mx,.12,zTurn),rMainPipe,0,true,'main');
+flowArrow(V(hx,.12,zTurn),V(mx,.12,zTurn),'#38bdf8');
+mainLen+=pipe(mains,V(mx,.12,zTurn),V(mx,.12,mZ1),rMainPipe,0,true,'main');
+mainLen+=pipe(mains,V(wx,.3,wz),V(hx,.3,hz-.8),rMainPipe*.75,0,true,'main');
+}else{
+const zTurn=L/2+2.0;
+const mZ0=Math.min.apply(null,cavZs);
+mainLen+=pipe(mains,V(hx,.12,hz-1.35),V(hx,.12,zTurn),rMainPipe,0,true,'main');
+mainLen+=pipe(mains,V(hx,.12,zTurn),V(mx,.12,zTurn),rMainPipe,0,true,'main');
+flowArrow(V(hx,.12,zTurn),V(mx,.12,zTurn),'#38bdf8');
+mainLen+=pipe(mains,V(mx,.12,zTurn),V(mx,.12,mZ0),rMainPipe,0,true,'main');
+mainLen+=pipe(mains,V(wx,.3,wz),V(hx,.3,hz+.8),rMainPipe*.75,0,true,'main');
+}
+
+if(entMode!=='mid')activeSecKeys.forEach(sid=>{const cv=cavCoords[sid];if(Math.abs(cv.x-mx)>0.02)mainLen+=pipe(mains,V(mx,.12,cv.z),V(cv.x,.12,cv.z),rMainPipe*.85,0,true,'main')});
+
+activeSecKeys.forEach(sid=>{
+const meta=getSectorMeta(sid);
+const rObj=rowsBySec[sid];
+const keys=Object.keys(rObj).map(Number).sort((a,b)=>a-b);
+const cav=cavCoords[sid];
+const sc=S.sectors[sid];
+
+const buildSplitDerivation=(subX,zOrigin)=>{
+const zPts=derDir==='both'?keys.concat([zOrigin]):(derDir==='plus'?keys.filter(k=>k>=zOrigin-0.01).concat([zOrigin]):keys.filter(k=>k<=zOrigin+0.01).concat([zOrigin]));
+const sMinZ=Math.min.apply(null,zPts),sMaxZ=Math.max.apply(null,zPts);
+if(zOrigin-sMinZ>0.02){
+const lMinus=pipe(latsBySec[sid],V(subX,.09,zOrigin),V(subX,.09,sMinZ),rDerPipe,sid,false,'der');
+derLen+=lMinus;S.sectors[sid].derLen+=lMinus;
+if(meta.open)flowArrow(V(subX,.09,zOrigin),V(subX,.09,sMinZ),meta.color);
+}
+if(sMaxZ-zOrigin>0.02){
+const lPlus=pipe(latsBySec[sid],V(subX,.09,zOrigin),V(subX,.09,sMaxZ),rDerPipe,sid,false,'der');
+derLen+=lPlus;S.sectors[sid].derLen+=lPlus;
+if(meta.open)flowArrow(V(subX,.09,zOrigin),V(subX,.09,sMaxZ),meta.color);
+}
+};
+
+const dxCav=cav.dx,subX=cav.x+dxCav;
+buildCavalete(cav.x,cav.z,meta,dxCav,0);
+buildSplitDerivation(subX,cav.z);
+keys.forEach(k=>{
+const xs=rObj[k],a=Math.min.apply(null,xs),b=Math.max.apply(null,xs);
+if(a<subX){const l1=pipe(latsBySec[sid],V(subX,.09,k),V(a-.6,.05,k),.024,sid,false,'lat');latLen+=l1;S.sectors[sid].latLen+=l1}
+if(b>subX){const l2=pipe(latsBySec[sid],V(subX,.09,k),V(b+.6,.05,k),.024,sid,false,'lat');latLen+=l2;S.sectors[sid].latLen+=l2}
+});
+});
+
+E.forEach(e=>{
+const list=latsBySec[e.sec];
+if(e.emt==='micro'){
+const l1=pipe(list,V(e.x,.05,e.r),V(e.x,.5,e.z),.012,e.sec,false,'lat');
+latLen+=l1;S.sectors[e.sec].latLen+=l1;
+const h=new THREE.CylinderGeometry(.055,.055,.06,8);h.translate(e.x,.52,e.z);list.push(h.toNonIndexed());disposeGeo(h);
+}else if(e.emt==='gotejo'){
+const btn=new THREE.CylinderGeometry(.045,.055,.045,8);btn.translate(e.x,.075,e.z);list.push(btn.toNonIndexed());disposeGeo(btn);
+}else{
+const rng=new THREE.CylinderGeometry(.032,.032,.09,8);rng.rotateZ(Math.PI/2);rng.translate(e.x,.05,e.z);list.push(rng.toNonIndexed());disposeGeo(rng);
+}
+});
+
+const m1=new THREE.Mesh(merge(mains),lam('#245682'));m1.castShadow=true;m1.userData.tip={t:'main'};irr.add(m1);
+activeSecKeys.forEach(sid=>{
+if(latsBySec[sid].length){
+const meta=getSectorMeta(sid);
+const mSec=new THREE.Mesh(merge(latsBySec[sid]),lam(meta.color));
+mSec.castShadow=true;mSec.userData.tip={t:'sec',sid:sid};irr.add(mSec);
+}
+});
+
+buildControlHead(hx,hz,wx,wz,cx,cz,entMode);
+
+let maxLatLen=0,maxLatFlowLh=0,maxLatEmits=0;
+activeSecKeys.forEach(sid=>{
+const rObj=rowsBySec[sid];
+Object.keys(rObj).forEach(k=>{
+const xs=rObj[k];
+if(!xs||!xs.length)return;
+const span=Math.max(0.5,Math.max.apply(null,xs)-Math.min.apply(null,xs)+1.2);
+const emCount=xs.length;
+const flSum=emCount*(E.find(e=>e.sec===sid&&Math.abs(e.r-+k)<0.05)?.fl||40);
+if(span>maxLatLen)maxLatLen=span;
+if(flSum>maxLatFlowLh){maxLatFlowLh=flSum;maxLatEmits=emCount;}
+});
+});
+
+const secFlows=activeSecKeys.map(sid=>S.sectors[sid].flow).filter(v=>v>0);
+const qSecMax=secFlows.length?Math.max.apply(null,secFlows):0;
+const qSecMin=secFlows.length?Math.min.apply(null,secFlows):0;
+const qVarPct=qSecMax>0?((qSecMax-qSecMin)/qSecMax)*100:0;
+
+const totFlow=E.reduce((acc,e)=>acc+e.fl,0)/1000;
+const openSecFlows=activeSecKeys.filter(sid=>getSectorMeta(sid).open).map(sid=>S.sectors[sid].flow);
+const refSecFlows=openSecFlows.length?openSecFlows:secFlows;
+const openFlow=refSecFlows.length?Math.max.apply(null,refSecFlows):0;
+const dIntM=(pPriVis.dInt||75)/1000;
+const areaM2=Math.PI*Math.pow(dIntM/2,2);
+const velMain=areaM2>0?(openFlow/3600)/areaM2:0;
+
+const totalLh=E.reduce((acc,e)=>acc+e.fl,0);
+const areaRefM2=Math.max(1,E.reduce((acc,e)=>{
+const aRow=Math.max(0.25,e.rad*2);
+return acc+Math.min(W*L,aRow*aRow);
+},0));
+const appRateMmH=(totalLh/areaRefM2);
+S.emit=E.length;S.len=mainLen+derLen+latLen;S.mainLen=mainLen;S.derLen=derLen;S.latLen=latLen;
+S.flow=totFlow;S.openFlow=openFlow;S.velMain=velMain;S.appRateMmH=appRateMmH;S.activeSecCount=activeSecKeys.length;
+S.qVarPct=qVarPct;S.maxLatLen=maxLatLen;S.maxLatFlowLh=maxLatFlowLh;S.maxLatEmits=maxLatEmits;
+
+const dg=new THREE.CircleGeometry(1,28);dg.rotateX(-Math.PI/2);
+const rg=new THREE.RingGeometry(.76,1,28);rg.rotateX(-Math.PI/2);
+const cg=new THREE.ConeGeometry(1,1,24,1,true);
+const q=new THREE.Quaternion();
+
+const jScale=Math.min(1,8000/Math.max(1,E.filter(e=>e.emt==='micro').reduce((a,e)=>a+Math.max(4,Math.min(20,Math.round((e.fl||40)/5))),0)));
+activeSecKeys.forEach(sid=>{
+const meta=getSectorMeta(sid);
+const eMicro=E.filter(e=>e.sec===sid&&e.emt==='micro');
+const eDrip=E.filter(e=>e.sec===sid&&e.emt!=='micro');
+const wMat=new THREE.MeshBasicMaterial({color:meta.wet,transparent:true,opacity:.15,side:THREE.DoubleSide,depthWrite:false});
+const dMat=new THREE.MeshBasicMaterial({color:meta.wet,transparent:true,opacity:.26,depthWrite:false});
+const rMat=new THREE.MeshBasicMaterial({color:0xb8ecff,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false});
+wetMats.push(wMat,dMat,rMat);
+
+if(eMicro.length){
+const cones=new THREE.InstancedMesh(cg,wMat,eMicro.length);
+const discs=new THREE.InstancedMesh(dg,dMat,eMicro.length);
+const rings=new THREE.InstancedMesh(rg,rMat,eMicro.length);
+eMicro.forEach((e,i)=>{
+cones.setMatrixAt(i,new THREE.Matrix4().compose(V(e.x,.28,e.z),q,V(e.rad,.52,e.rad)));
+discs.setMatrixAt(i,new THREE.Matrix4().compose(V(e.x,.04,e.z),q,V(e.rad,1,e.rad)));
+rings.setMatrixAt(i,new THREE.Matrix4().compose(V(e.x,.045,e.z),q,V(e.rad,1,e.rad)));
+const baseAng=(e.x*1.7+e.z*2.3);
+const jm=($('jetMode')&&$('jetMode').value)||'rot';
+if(jm==='simples'){
+for(let j=0;j<2;j++){
+dropData.push({type:'micro',mode:'simples',x:e.x,z:e.z,rad:e.rad,sec:sid,phase:(i*0.37+j*0.5)%1,ang:baseAng+j*Math.PI});
+}
+}else{
+const nd=Math.max(4,Math.round(Math.max(4,Math.min(20,Math.round((e.fl||40)/5)))*jScale));
+const na=nd>=9?3:2,dir=(i%2?1:-1)*Math.PI/2;
+for(let k=0;k<nd;k++){
+dropData.push({type:'micro',mode:jm,x:e.x,z:e.z,rad:e.rad,sec:sid,phase:(i*0.37+k/nd)%1,ang:baseAng,arm:k%na,na:na,dir:dir,arc:Math.PI,seed:(i+1)*7.31+k*3.17});
+}
+}
+});
+cones.frustumCulled=discs.frustumCulled=rings.frustumCulled=false;
+cones.userData={sec:sid,kind:'cone',items:eMicro,tip:{t:'emit',spray:1}};
+discs.userData={sec:sid,kind:'disc',items:eMicro,tip:{t:'emit',spray:1}};
+rings.userData={sec:sid,kind:'ring',items:eMicro};
+irr.add(cones,discs,rings);sprays.push(cones,discs,rings);
+}
+if(eDrip.length){
+const bulbs=new THREE.InstancedMesh(dg,dMat,eDrip.length);
+const dripRings=new THREE.InstancedMesh(rg,rMat,eDrip.length);
+eDrip.forEach((e,i)=>{
+bulbs.setMatrixAt(i,new THREE.Matrix4().compose(V(e.x,.035,e.z),q,V(e.rad,1,e.rad)));
+dripRings.setMatrixAt(i,new THREE.Matrix4().compose(V(e.x,.04,e.z),q,V(e.rad,1,e.rad)));
+dropData.push({type:'drip',x:e.x,z:e.z,rad:e.rad,sec:sid,phase:(i*0.29)%1,y0:e.emt==='gotejo'?0.085:0.065});
+});
+bulbs.frustumCulled=dripRings.frustumCulled=false;
+bulbs.userData={sec:sid,kind:'disc',items:eDrip,tip:{t:'emit',spray:1}};
+dripRings.userData={sec:sid,kind:'ring',items:eDrip};
+irr.add(bulbs,dripRings);sprays.push(bulbs,dripRings);
+}
+});
+
+const tot=FS.reduce((s,f)=>s+f[2],0),gap=Math.max(.65,tot/9500);
+FS.forEach(f=>{
+const secId=f[3],isMain=f[4],rPipe=f[5]||.03;
+if(!isMain&&secId&&!getSectorMeta(secId).open)return;
+const d=f[1].clone().sub(f[0]);
+const len=f[2];
+if(len<0.02)return;
+const quat=new THREE.Quaternion().setFromUnitVectors(UP,d.clone().normalize());
+const k=Math.max(1,Math.round(len/gap));
+const scR=clamp(rPipe*1.55,.022,.095);
+const scL=clamp(Math.min(len*0.42,rPipe*4.8),.04,.34);
+const speed=isMain?6.5:(secId?4.2:5.0);
+for(let i=0;i<k;i++){
+fp.push({a:f[0],b:f[1],l:len,o:(i+.5)/k,quat:quat,scR:scR,scL:scL,spd:speed});
+}
+});
+if(fp.length){
+const pGeo=new THREE.CylinderGeometry(.65,.95,1,6);
+const pMat=new THREE.MeshBasicMaterial({color:0x7ce4ff,transparent:true,opacity:.88});
+flowMesh=new THREE.InstancedMesh(pGeo,pMat,fp.length);
+flowMesh.frustumCulled=false;irr.add(flowMesh);
+}
+if(dropData.length){
+const dGeo=new THREE.SphereGeometry(1,6,5);
+const dMatDrop=new THREE.MeshBasicMaterial({color:0xc8f4ff,transparent:true,opacity:.85});
+dropMesh=new THREE.InstancedMesh(dGeo,dMatDrop,dropData.length);
+dropMesh.frustumCulled=false;irr.add(dropMesh);
+}
+applyVis();
+}
+
+function applyVis(){
+irr.visible=$('showI').checked;
+sprays.forEach(s=>{
+const secId=s.userData.sec;
+s.visible=on&&(!secId||getSectorMeta(secId).open);
+});
+if(flowMesh)flowMesh.visible=on&&fp.length>0;
+if(dropMesh)dropMesh.visible=on&&dropData.length>0;
+$('iOn').classList.toggle('on',on);
+$('iOff').classList.toggle('on',!on);
+if($('hIrrToggle')){
+$('hIrrToggle').textContent=on?'Irrigação: Ligada':'Irrigação: Desligada';
+$('hIrrToggle').classList.toggle('on',on);
+}
+}
+
+
+/* =========================================================================
+ * BLOCO 7: INDICADORES ECOLÓGICOS E ESTATÍSTICAS DO TALHÃO (ABA PLANTIO)
+ * Calcula riqueza florística, índice de Shannon (H'), cobertura de copa, biomassa aérea e próximo manejo.
+ * ========================================================================= */
+const nf=(v,d)=>v.toLocaleString('pt-BR',{maximumFractionDigits:d});
+function stats(){
+const c={};plants.forEach(p=>{if(pv(p))c[p.sp]=(c[p.sp]||0)+SP[p.sp].pc});
+const activeIds=Object.keys(SP).filter(k=>LS[k].length);
+const presentIds=Object.keys(c);
+const n=plants.filter(pv).length;
+const totCovasProj=plants.length;
+const totPl=Object.keys(c).reduce((a,k)=>a+c[k],0);
+const ha=(W*L)/10000;
+const m2=W*L;
+
+const catCnt={c:0,p:0,f:0};
+const stCnt={c:0,b:0,m:0,a:0,e:0,s:0};
+let maxH=0,maxSp='',sumH=0,crownArea=0,biomIdx=0;
+plants.forEach(p=>{
+  if(!pv(p))return;
+  const s=SP[p.sp];if(!s)return;
+  const q=s.pc||1;
+  const gFac=gr(s,age-p.t0);
+  const hCur=s.h*gFac;
+  if(catCnt[s.cat]!==undefined)catCnt[s.cat]+=q;
+  if(stCnt[s.st]!==undefined)stCnt[s.st]+=q;
+  if(hCur>maxH){maxH=hCur;maxSp=s.n}
+  sumH+=hCur*q;
+  const rCopa=(Math.min(s.s[0]||3,s.s[1]||3)*0.42)*gFac;
+  crownArea+=Math.PI*rCopa*rCopa*Math.sqrt(q);
+  biomIdx+=Math.pow(hCur,1.35)*q;
+});
+
+const meanH=totPl>0?(sumH/totPl):0;
+const areaPorCova=n>0?(m2/n):0;
+const cobCopaPct=m2>0?Math.min(180,(crownArea/m2)*100):0;
+
+let shannon=0;
+if(totPl>0){
+  presentIds.forEach(k=>{
+    const pi=c[k]/totPl;
+    if(pi>0)shannon-=pi*Math.log(pi);
+  });
+}
+
+const evNext=[];
+activeIds.forEach(k=>{
+  const s=SP[k],mn=Math.min.apply(null,LS[k].map(p=>p.t0));
+  const lim=s.out?mn+s.out:Infinity;
+  if(mn>age+1e-6)evNext.push([mn,'Plantio de '+s.n]);
+  if(s.pod)for(let y=mn+s.pod;y<=20+1e-9&&y<lim-1e-9;y+=s.pod)if(y>=age-1e-6&&y-mn>=s.m*.5){evNext.push([y,'Poda de '+s.n]);break}
+  if(s.ren)for(let y=mn+s.ren;y<=20+1e-9&&y<lim-1e-9;y+=s.ren)if(y>=age-1e-6){evNext.push([y,'Renovação de '+s.n]);break}
+  if(s.out&&lim>=age-1e-6&&lim<=20+1e-9)evNext.push([lim,'Colheita final de '+s.n]);
+});
+evNext.sort((a,b)=>a[0]-b[0]);
+const nextEvStr=evNext.length?('Ano '+yr(evNext[0][0])+' ('+esc(evNext[0][1])+')'):(activeIds.length?'Sem eventos pendentes até o ano 20':'—');
+
+const pct=v=>totPl>0?nf((v/totPl)*100,0)+'%':'0%';
+const stNames={c:'Placenta',b:'Sub-bosque',m:'Intermed.',a:'Dossel',e:'Emergente',s:'Serviço'};
+const stActiveStr=Object.keys(stCnt).filter(k=>stCnt[k]>0).map(k=>stNames[k]+': '+stCnt[k]+' ('+pct(stCnt[k])+')').join(' · ')||'—';
+
+let secStr='';
+if(numSectors>1){
+  const secCounts=new Array(numSectors).fill(0);
+  plants.forEach(p=>{if(pv(p)){const sid=getSectorForPos(p.x,p.z,numSectors);secCounts[sid-1]+=(SP[p.sp].pc||1)}});
+  secStr='<div><span>Indivíduos por setor ('+numSectors+' set.)</span><span>'+secCounts.map((v,i)=>'S'+(i+1)+': '+v).join(' · ')+'</span></div>';
+}
+
+let isoStr='';
+if(iso.type!=='all'&&iso.val){
+  let isoCovas=0,isoInd=0;
+  plants.forEach(p=>{if(pv(p)&&isMatchFilter(p.sp)){isoCovas++;isoInd+=(SP[p.sp].pc||1)}});
+  const lbl=iso.type==='sp'?(SP[iso.val]?SP[iso.val].n:iso.val):(ST[iso.val]?ST[iso.val].split(' · ')[0]:iso.val);
+  isoStr='<div><span>Filtro ativo ('+esc(lbl)+')</span><span>'+isoCovas+' covas · '+isoInd+' pl. ('+pct(isoInd)+')</span></div>';
+}
+
+const rw=activeIds.map(k=>{
+  const s=SP[k],tt=LS[k].length,v=LS[k].filter(pv).length,g=!v,pl=v*s.pc;
+  const share=totPl>0&&pl>0?' ('+nf((pl/totPl)*100,0)+'%)':'';
+  return '<div'+(g?' style="opacity:.5"':'')+'><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:'+s.L+'"></i>'+esc(s.n)+(g?(LS[k].every(p=>age<p.t0)?' (a plantar)':' (colhida)'):(v<tt?' ('+tt+' plantadas)':''))+'</span><span>'+v+(pl!==v?' covas · '+pl+' pl.':'')+share+'</span></div>';
+}).join('');
+
+const statusAviso=!totCovasProj
+  ?'<small style="color:var(--acc)">Quadro vazio: selecione uma espécie e clique no terreno 3D ou use “Preencher grade” para quantificar o SAF.</small>'
+  :(!n?'<small style="color:var(--acc)">Há '+totCovasProj+' cova(s) cadastrada(s), mas nenhuma está ativa no Ano '+yr(age)+' (ajuste a linha do tempo).</small>'
+  :'<small>Dê um nome abaixo para salvar este arranjo na biblioteca de Modelos.</small>');
+
+$('sum').innerHTML=
+  '<div><span>Área total (ha)</span><span>'+nf(ha,2)+' ha ('+nf(m2,0)+' m²)</span></div>'+
+  '<div><span>Área do talhão (idade '+yr(age)+' anos)</span><span>'+W+' × '+L+' m</span></div>'+
+  '<div><span>Riqueza florística (ativas / total)</span><span>'+presentIds.length+' / '+activeIds.length+' sp.'+(presentIds.length>1?' · H’='+nf(shannon,2):'')+'</span></div>'+
+  '<div><span>Covas / indivíduos ativos</span><span>'+n+(totCovasProj!==n?' de '+totCovasProj:'')+' / '+totPl+'</span></div>'+
+  '<div><span>Densidade (covas / plantas por ha)</span><span>'+nf(n/ha,0)+' / '+nf(totPl/ha,0)+' ha⁻¹</span></div>'+
+  '<div><span>Área média por cova / cobertura copa</span><span>'+(n>0?nf(areaPorCova,1)+' m²/cova':'—')+' · '+nf(cobCopaPct,0)+'%</span></div>'+
+  '<div><span>Composição funcional</span><span>Curto: '+catCnt.c+' ('+pct(catCnt.c)+') · Per.: '+catCnt.p+' ('+pct(catCnt.p)+') · Flor.: '+catCnt.f+' ('+pct(catCnt.f)+')</span></div>'+
+  '<div><span>Ocupação dos estratos (nº e %)</span><span>'+stActiveStr+'</span></div>'+
+  secStr+
+  isoStr+
+  '<div><span>Altura máxima / média estimada</span><span>'+(maxH>0?nf(maxH,1)+' m ('+esc(maxSp)+') / '+nf(meanH,1)+' m':'—')+'</span></div>'+
+  '<div><span>Biomassa aérea estimada (t MS/ha)</span><span>'+nf((biomIdx*0.012)/Math.max(0.01,ha),1)+' t/ha</span></div>'+
+  '<div><span>Próximo manejo previsto</span><span>'+nextEvStr+'</span></div>'+
+  '<h3>Composição por espécie</h3>'+(rw||'<small>Nenhuma planta no talhão ainda.</small>')+
+  statusAviso;
+}
+
+
+/* =========================================================================
+ * BLOCO 8: MOTOR DE DIMENSIONAMENTO AGRONÔMICO E HIDRÁULICO (BARROS / NETAFIM)
+ * Balanço hídrico (Pw, Kl, ETloc, IRN/ITN, TR, Ta, Nu), perda de carga (Flamant / Hazen-Williams), seleção comercial alinhada aos alertas visuais, Hman e lista de materiais.
+ * ========================================================================= */
+
+const COMM_PIPES=[
+  {nom:'32 mm',dInt:29.4},{nom:'35 mm',dInt:32.0},{nom:'40 mm',dInt:37.2},
+  {nom:'50 mm',dInt:47.2},{nom:'60 mm',dInt:56.8},{nom:'75 mm',dInt:70.6},
+  {nom:'85 mm',dInt:80.0},{nom:'100 mm',dInt:94.4},{nom:'125 mm',dInt:118.4}
+];
+function pickCommercialPipe(qM3s,vMax,minDmm){
+  const dMin=Math.max(minDmm||0, qM3s>0?Math.sqrt((4*qM3s)/(Math.PI*vMax))*1000:29.4);
+  for(const p of COMM_PIPES)if(p.dInt>=dMin-1e-6)return p;
+  return COMM_PIPES[COMM_PIPES.length-1];
+}
+function getPipeCandidates(selectedPipe){
+  const idx=COMM_PIPES.findIndex(p=>Math.abs(p.dInt-selectedPipe.dInt)<0.15);
+  if(idx<0)return [selectedPipe];
+  const list=[];
+  if(idx>0)list.push(COMM_PIPES[idx-1]);
+  list.push(COMM_PIPES[idx]);
+  if(idx<COMM_PIPES.length-1)list.push(COMM_PIPES[idx+1]);
+  return list;
+}
+function christiansenF(N,m){
+  const n=Math.max(1,Math.round(N));
+  if(n<=1)return 1.0;
+  return 1/(m+1)+1/(2*n)+Math.sqrt(m-1)/(6*n*n);
+}
+function calcLe(connType,dIntMm,isMicro){
+  if(isMicro)return 0.075;
+  if(connType==='t1')return 23.04*Math.pow(dIntMm,-1.84);
+  if(connType==='t2')return 18.91*Math.pow(dIntMm,-1.87);
+  if(connType==='t3')return 14.38*Math.pow(dIntMm,-1.89);
+  return 0.23;
+}
+function calcHeadLoss(qM3s,lenM,dIntMm,useCg){
+  if(qM3s<=0||lenM<=0||dIntMm<=0)return 0;
+  const dM=dIntMm/1000;
+  if(dIntMm<50){
+    return 6.107*0.000135*Math.pow(qM3s,1.75)*lenM/Math.pow(dM,4.75);
+  }
+  if(useCg){
+    const C=144,Cg=100;
+    return 10.646*Math.pow(qM3s/C,1.852)*(lenM/Math.pow(dM,4.87))*Math.pow(C/Cg,1.852);
+  }
+  const C=140;
+  return 10.643*Math.pow(qM3s/C,1.852)*(lenM/Math.pow(dM,4.87));
+}
+
+function computeBarrosDesign(){
+  const ha=(W*L)/10000;
+  const nSec=readSecCfg().n;
+  const regMode=$('regMode')?$('regMode').value:'NC';
+  const emConn=$('emConn')?$('emConn').value:'t4';
+
+  const acKeys=Object.keys(SP).filter(k=>SP[k].act&&SP[k].cfg);
+  let refCfg=cfg(), wSum=0, wDl=0, wDe=0, wNp=0, wQa=0, wRad=0;
+  if(acKeys.length){
+    refCfg=SP[acKeys[0]].cfg;
+    acKeys.forEach(k=>{
+      const cSp=SP[k].cfg;
+      const cntSp=Math.max(1,LS[k].filter(pv).reduce((a,p)=>a+(SP[k].pc||1),0));
+      wSum+=cntSp;
+      wDl+=cntSp*Math.max(0.5,cSp.dl||5);
+      wDe+=cntSp*Math.max(0.2,cSp.de||5);
+      wNp+=cntSp*clamp(cSp.np||1,1,6);
+      wQa+=cntSp*Math.max(0.5,cSp.f||40);
+      wRad+=cntSp*Math.max(0.2,cSp.r||2);
+    });
+  }
+  const emt=refCfg.emt||'micro';
+  const dl=wSum>0?wDl/wSum:Math.max(0.5,refCfg.dl||5);
+  const de=wSum>0?wDe/wSum:Math.max(0.2,refCfg.de||5);
+  const np=wSum>0?Math.max(1,Math.round(wNp/wSum)):clamp(refCfg.np||1,1,6);
+  const qa=wSum>0?wQa/wSum:Math.max(0.5,refCfg.f||40);
+  const radW=wSum>0?wRad/wSum:Math.max(0.2,refCfg.r||2);
+  const Dw=radW*2;
+
+  const aPlanta=dl*de;
+  let aw=0,sobrep=0;
+  if(emt==='micro'){
+    aw=Math.min(aPlanta,np*(Math.PI*Dw*Dw/4));
+  }else{
+    aw=Math.min(aPlanta,de*Dw);
+    if(Dw>de)sobrep=((de-2*(de-Dw/2))/de)*100;
+  }
+  const Pw=clamp((aw/Math.max(0.01,aPlanta))*100,5,100);
+  const klMet=$('agrKlMet')?$('agrKlMet').value:'keller';
+  let Kl=1;
+  if(klMet==='keller')Kl=(Pw/100)+0.15*(1-Pw/100);
+  else if(klMet==='fereres')Kl=1.09*(Pw/100)+0.30;
+  else if(klMet==='bernardo')Kl=Pw/100;
+  else Kl=0.1*Math.sqrt(Pw);
+  Kl=clamp(Kl,0.1,1.0);
+
+  const eto=Math.max(0.5,+$('agrEto').value||5.0);
+  const kc=Math.max(0.1,+$('agrKc').value||1.05);
+  const ea=clamp(+$('agrEa').value||90,40,99)/100;
+  const cc=Math.max(1,+$('agrCC').value||24);
+  const pm=Math.max(0,+$('agrPM').value||11);
+  const da=Math.max(0.5,+$('agrDa').value||1.35);
+  const zRaiz=Math.max(5,+$('agrZ').value||40);
+  const fDisp=clamp(+$('agrF').value||0.4,0.05,0.9);
+  const tid=clamp(+$('agrTid').value||12,1,24);
+  const trUser=Math.max(0,Math.round(+$('agrTR').value||0));
+
+  const etLoc=eto*kc*Kl;
+  const dta=Math.max(0.05,((cc-pm)/10)*da);
+  const cta=dta*zRaiz;
+  const cra=cta*fDisp;
+  const irnMax=cra*(Pw/100);
+  const trMax=Math.max(1,Math.floor(irnMax/Math.max(0.05,etLoc)));
+  const trAdot=trUser>0?trUser:trMax;
+  const irn=etLoc*trAdot;
+  const itn=irn/ea;
+  const vp=itn*aPlanta;
+  const ta=vp/Math.max(0.1,np*qa);
+  const nuMaxTempo=Math.max(1,Math.floor((trAdot*tid)/Math.max(0.05,ta)));
+  const nuRec=Math.max(1,Math.min(nuMaxTempo,Math.max(nSec,Math.ceil(Math.max(0.01,ta)/Math.max(0.5,tid/Math.max(1,nSec))))));
+  const qaProj=(10*ha*np*qa)/(nuRec*dl*de);
+
+  const entMode=$('ent').value||'lat';
+  const derDir=$('derDir').value||'both';
+  const dLat=Math.max(10,+$('dLat').value||16);
+  const dzLat=+$('dzLat').value||0;
+  const dzDer=+$('dzDer').value||0;
+  const dzPri=+$('dzPri').value||0;
+
+  const lLat=(S.maxLatLen>0)?S.maxLatLen:(entMode==='mid'?(W/2):(W-0.6));
+  const nEmLat=(S.maxLatEmits>0)?S.maxLatEmits:Math.max(1,Math.round(lLat/de));
+  const qLatLh=(S.maxLatFlowLh>0)?S.maxLatFlowLh:(nEmLat*np*qa);
+  const qLatM3s=(qLatLh/1000)/3600;
+  const vLat=qLatM3s/(Math.PI*Math.pow((dLat/1000)/2,2));
+
+  const J=0.473*Math.pow(dLat,-4.75)*Math.pow(qLatLh,1.75);
+  const Le=calcLe(emConn,dLat,emt==='micro');
+  const Jlinha=J*(de+Le)/de;
+  const F_lat=christiansenF(nEmLat,1.75);
+  const hfLat=F_lat*lLat*Jlinha;
+
+  let latCalc={};
+  if(regMode==='NC'){
+    const K=Math.max(0.01,+$('emK').value||9.1);
+    const x=clamp(+$('emX').value||0.5,0.05,1.0);
+    const M=Math.max(1.0,+$('emM').value||2.5);
+    const CU=clamp(+$('emCU').value||90,50,99.5);
+    const CVf=clamp(+$('emCVf').value||0.05,0,0.3);
+    const qMin=qa*(CU/100)/(1-1.27*(CVf/Math.sqrt(np)));
+    const Ha=Math.pow(qa/K,1/x);
+    const Hmin=Math.pow(qMin/K,1/x);
+    const dHsub=M*(Ha-Hmin);
+    const dhLatAdm=0.60*dHsub-dzLat;
+    const hinLat=Ha+0.733*hfLat+dzLat;
+    latCalc={mode:'NC',qMin,Ha,Hmin,dHsub,dhLatAdm,hinLat,ok:hfLat<=Math.max(0.01,dhLatAdm)&&vLat<=2.5};
+  }else{
+    const pMinCat=Math.max(0.5,+$('acPmin').value||5);
+    const folga=Math.max(0,+$('acFolga').value||1);
+    const pMaxCat=Math.max(pMinCat+1,+$('acPmax').value||30);
+    const pnLat=Math.max(5,+$('acPN').value||25);
+    const Hmin=pMinCat+folga;
+    const hinLat=Hmin+hfLat+dzLat;
+    const hLim=Math.min(pMaxCat,pnLat);
+    latCalc={mode:'AC',Hmin,hLim,hinLat,ok:hinLat<=hLim&&vLat<=2.5};
+  }
+
+  const secList=Object.keys(S.sectors).map(Number).filter(sid=>S.sectors[sid].emit>0);
+  const maxSecFlowM3h=secList.length?Math.max.apply(null,secList.map(sid=>S.sectors[sid].flow)):(S.flow/Math.max(1,nSec));
+  const lDerSec=secList.length?Math.max.apply(null,secList.map(sid=>S.sectors[sid].derLen)):(L/nSec);
+  const lDerRamo=derDir==='both'?(lDerSec/2):lDerSec;
+  const qDerRamoM3s=((derDir==='both'?maxSecFlowM3h/2:maxSecFlowM3h)/3600);
+  const nSaidasDer=Math.max(1,Math.round(lDerRamo/dl));
+  const vMaxDer=clamp(+($('vMaxDer')&&$('vMaxDer').value)||3.0,0.5,5.0);
+  const vMaxPri=clamp(+($('vMaxPri')&&$('vMaxPri').value)||1.5,0.5,4.0);
+  const vMaxSuc=clamp(+($('vMaxSuc')&&$('vMaxSuc').value)||1.0,0.3,2.5);
+
+  const dDerSel=+$('dDer').value||0;
+  const pipeDer=dDerSel>0?{nom:dDerSel+' mm',dInt:dDerSel}:pickCommercialPipe(qDerRamoM3s,vMaxDer,29.4);
+  const vDer=qDerRamoM3s>0?qDerRamoM3s/(Math.PI*Math.pow((pipeDer.dInt/1000)/2,2)):0;
+  const F_der=christiansenF(nSaidasDer,1.80);
+  const hfDer=F_der*calcHeadLoss(qDerRamoM3s,lDerRamo,pipeDer.dInt,false);
+  const dhDerAdm=regMode==='NC'?Math.max(0.2,latCalc.dHsub-hfLat-dzDer):(latCalc.hLim-latCalc.hinLat-dzDer);
+  const hinDer=latCalc.hinLat+hfDer+dzDer;
+
+  // Operação de 1 setor por vez (pior caso: setor mais distante/maior vazão)
+  const qOpM3h=maxSecFlowM3h>0?maxSecFlowM3h:(S.openFlow>0?S.openFlow:0);
+  const qOpM3s=qOpM3h/3600;
+  const dPriSel=+$('dPri').value||0;
+  const pipePri=dPriSel>0?{nom:dPriSel+' mm',dInt:dPriSel}:pickCommercialPipe(qOpM3s,vMaxPri,47.2);
+  const vPri=qOpM3s>0?qOpM3s/(Math.PI*Math.pow((pipePri.dInt/1000)/2,2)):0;
+  const lPriEff=Math.max(5,S.critMainLen||S.mainLen||L);
+  const hfPri=calcHeadLoss(qOpM3s,lPriEff,pipePri.dInt,false);
+
+  const lSuc=Math.max(0.5,+$('lSuc').value||6);
+  const dSucSel=+$('dSuc').value||0;
+  const pipeSuc=dSucSel>0?{nom:dSucSel+' mm',dInt:dSucSel}:pickCommercialPipe(qOpM3s,vMaxSuc,47.2);
+  const vSuc=qOpM3s>0?qOpM3s/(Math.PI*Math.pow((pipeSuc.dInt/1000)/2,2)):0;
+  const hfSuc=calcHeadLoss(qOpM3s,lSuc,pipeSuc.dInt,false);
+  const hgs=Math.max(0,+$('hgs').value||2.0);
+  const hfFilt=Math.max(0,+$('hfFilt').value||3.0);
+  const hfCav=Math.max(0,+$('hfCav').value||2.0);
+  const hfSaida=0.35;
+  const pemb=hinDer+hfCav+hfPri+dzPri;
+  const hBase=pemb+hfSuc+hfSaida+hgs+hfFilt;
+  const hMan=hBase/0.95;
+  const hfLoc=hMan*0.05;
+
+  const hManProj=hMan<=125?(hMan*1.04):(hMan+5);
+  const qProjM3h=qOpM3h<=100?(qOpM3h*1.05):(qOpM3h*1.03);
+  const rend=clamp(+$('mbRend').value||65,30,90)/100;
+  const potCv=(qProjM3h*hManProj)/(270*rend);
+
+  const lRolo=Math.max(50,+$('lRolo').value||500);
+  const marg=1+(clamp(+$('matMarg').value||5,0,30)/100);
+  const lTubosLat=S.latLen*1.03;
+  const nLinhasLat=Math.max(0,Math.round(S.latLen/Math.max(1,lLat)));
+  const ci=nLinhasLat;
+  const cf=nLinhasLat;
+  const cun=Math.ceil(ci+1.2*(lTubosLat/lRolo));
+  const chicoteM=ci*1.2;
+  const barrasDer=Math.ceil((S.derLen*marg)/6);
+  const barrasPri=Math.ceil((S.mainLen*marg)/6);
+  const barrasSuc=Math.ceil((lSuc*marg)/6);
+  const activeSecs=secList.length||nSec;
+
+  const derCandidates=getPipeCandidates(pipeDer).map(cand=>{
+    const vC=qDerRamoM3s>0?qDerRamoM3s/(Math.PI*Math.pow((cand.dInt/1000)/2,2)):0;
+    const hfC=F_der*calcHeadLoss(qDerRamoM3s,lDerRamo,cand.dInt,false);
+    const hinDerC=latCalc.hinLat+hfC+dzDer;
+    const pembC=hinDerC+hfCav+hfPri+dzPri;
+    const hManC=(pembC+hfSuc+hfSaida+hgs+hfFilt)/0.95;
+    const hManProjC=hManC<=125?(hManC*1.04):(hManC+5);
+    const potCvC=(qProjM3h*hManProjC)/(270*rend);
+    const okC=vC<=vMaxDer+1e-6&&(regMode==='NC'?hfC<=dhDerAdm:hinDerC<=latCalc.hLim);
+    return {nom:cand.nom,dInt:cand.dInt,v:vC,hf:hfC,hMan:hManC,potCv:potCvC,ok:okC,cur:Math.abs(cand.dInt-pipeDer.dInt)<0.15};
+  });
+
+  const priCandidates=getPipeCandidates(pipePri).map(cand=>{
+    const vC=qOpM3s>0?qOpM3s/(Math.PI*Math.pow((cand.dInt/1000)/2,2)):0;
+    const hfC=calcHeadLoss(qOpM3s,lPriEff,cand.dInt,false);
+    const pembC=hinDer+hfCav+hfC+dzPri;
+    const hManC=(pembC+hfSuc+hfSaida+hgs+hfFilt)/0.95;
+    const hManProjC=hManC<=125?(hManC*1.04):(hManC+5);
+    const potCvC=(qProjM3h*hManProjC)/(270*rend);
+    const okC=vC<=vMaxPri+1e-6;
+    return {nom:cand.nom,dInt:cand.dInt,v:vC,hf:hfC,hMan:hManC,potCv:potCvC,ok:okC,cur:Math.abs(cand.dInt-pipePri.dInt)<0.15};
+  });
+
+  const res={
+    ha,nSec,regMode,emt,dl,de,np,qa,Dw,aPlanta,aw,sobrep,Pw,Kl,etLoc,dta,cta,cra,irnMax,trMax,trAdot,irn,itn,vp,ta,nuRec,qaProj,
+    dLat,lLat,nEmLat,qLatLh,vLat,J,Le,Jlinha,F_lat,hfLat,dzLat,latCalc,
+    pipeDer,vDer,vMaxDer,lDerSec,hfDer,dhDerAdm,hinDer,dzDer,derCandidates,
+    pipePri,vPri,vMaxPri,lPriEff,hfPri,dzPri,qOpM3h,priCandidates,
+    pipeSuc,vSuc,vMaxSuc,lSuc,hfSuc,hgs,hfFilt,hfCav,hfLoc,pemb,hMan,hManProj,qProjM3h,potCv,
+    lRolo,marg,lTubosLat,ci,cf,cun,chicoteM,barrasDer,barrasPri,barrasSuc,activeSecs
+  };
+  S.barros=res;
+  S.velMain=vPri;
+  S.appRateMmH=etLoc/Math.max(1,ta);
+  return res;
+}
+
+function renderPipeCompTable(cands,label){
+  if(!cands||cands.length<=1)return '';
+  const rows=cands.map(c=>{
+    const st=c.cur?'style="font-weight:700;background:color-mix(in srgb,var(--acc) 12%,transparent)"':'';
+    const tag=c.cur?' ◀':'';
+    return '<tr '+st+'><td>'+esc(c.nom)+tag+'</td><td>'+nf(c.v,2)+'</td><td>'+nf(c.hf,2)+'</td><td>'+nf(c.hMan,1)+'</td><td>'+nf(c.potCv,2)+' '+(c.ok?'✓':'⚠')+'</td></tr>';
+  }).join('');
+  return '<div style="margin:5px 0 8px"><div style="font-size:11px;color:var(--mut);margin-bottom:2px">Comparativo comercial ('+label+'):</div>'+
+    '<table class="rt" style="font-size:11px;margin:0"><thead><tr><th>DN (int.)</th><th>V (m/s)</th><th>hf (mca)</th><th>Hman</th><th>Motor (cv)</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+function renderBarrosPanels(){
+  const b=computeBarrosDesign();
+  const agrEl=$('agrOut');
+  if(agrEl){
+    agrEl.innerHTML=
+      '<h4>Balanço Hídrico e Lâminas</h4>'+
+      '<div class="kv"><span>Área molhada (Aw) / Pw</span><b>'+nf(b.aw,2)+' m² · '+nf(b.Pw,1)+'%</b></div>'+
+      (b.emt!=='micro'?'<div class="kv"><span>Sobreposição de bulbos (mín. 15%)</span><b>'+nf(b.sobrep,1)+'% '+(b.sobrep>=15?'✓':'⚠ <15%')+'</b></div>':'')+
+      '<div class="kv"><span>Fator Kl / ETloc</span><b>'+nf(b.Kl,2)+' · '+nf(b.etLoc,2)+' mm/dia</b></div>'+
+      '<div class="kv"><span>DTA / CTA / CRA</span><b>'+nf(b.dta,2)+' mm/cm · '+nf(b.cta,1)+' · '+nf(b.cra,1)+' mm</b></div>'+
+      '<div class="kv"><span>IRN máx. / Turno máx. (TRmax)</span><b>'+nf(b.irnMax,2)+' mm · '+b.trMax+' dia(s)</b></div>'+
+      '<div class="kv"><span>Lâmina líquida (IRN) / Bruta (ITN)</span><b>'+nf(b.irn,2)+' mm · '+nf(b.itn,2)+' mm</b></div>'+
+      '<h4>Operação e Setores Recomendados</h4>'+
+      '<div class="kv"><span>Volume por planta (Vp)</span><b>'+nf(b.vp,1)+' L/planta/rega</b></div>'+
+      '<div class="kv"><span>Tempo por posição/setor (Ta)</span><b>'+nf(b.ta,2)+' h</b></div>'+
+      '<div class="kv"><span>Unidades operacionais (Nu rec.)</span><b>'+b.nuRec+' bloco(s)</b></div>'+
+      '<div class="kv"><span>Vazão de projeto teórica (Qa)</span><b>'+nf(b.qaProj,2)+' m³/h</b></div>';
+  }
+
+  const hydEl=$('hydOut');
+  if(hydEl){
+    const lc=b.latCalc;
+    let latHtml='';
+    if(lc.mode==='NC'){
+      latHtml=
+        '<div class="kv"><span>q mín. (CU / CVf)</span><b>'+nf(lc.qMin,2)+' L/h</b></div>'+
+        '<div class="kv"><span>Pressão média Ha / mín. Hmin</span><b>'+nf(lc.Ha,2)+' / '+nf(lc.Hmin,2)+' mca</b></div>'+
+        '<div class="kv"><span>ΔH subunidade / Δh lat. adm. (60%)</span><b>'+nf(lc.dHsub,2)+' / '+nf(lc.dhLatAdm,2)+' mca</b></div>'+
+        '<div class="kv"><span>Perda na lateral hfll (J’='+nf(b.Jlinha,3)+')</span><b>'+nf(b.hfLat,2)+' mca '+(lc.ok?'✓':'⚠')+'</b></div>'+
+        '<div class="kv"><span>Pressão início lateral (Hin,ll)</span><b>'+nf(lc.hinLat,2)+' mca</b></div>';
+    }else{
+      latHtml=
+        '<div class="kv"><span>H mín. serviço (catálogo + folga)</span><b>'+nf(lc.Hmin,2)+' mca</b></div>'+
+        '<div class="kv"><span>Perda na lateral hfll (J’='+nf(b.Jlinha,3)+')</span><b>'+nf(b.hfLat,2)+' mca</b></div>'+
+        '<div class="kv"><span>Pressão início lateral (Hin,ll)</span><b>'+nf(lc.hinLat,2)+' mca (máx. '+nf(lc.hLim,0)+') '+(lc.ok?'✓':'⚠')+'</b></div>';
+    }
+    hydEl.innerHTML=
+      '<h4>1. Linha Lateral ('+b.regMode+' · Ø '+b.dLat+' mm · L='+nf(b.lLat,1)+' m)</h4>'+
+      '<div class="kv"><span>Vazão Qll / Velocidade</span><b>'+nf(b.qLatLh,0)+' L/h · '+nf(b.vLat,2)+' m/s</b></div>'+
+      latHtml+
+      '<h4>2. Linha de Derivação ('+b.pipeDer.nom+')</h4>'+
+      '<div class="kv"><span>Velocidade (máx. '+nf(b.vMaxDer,1)+') / Perda hfder</span><b>'+nf(b.vDer,2)+' m/s '+(b.vDer<=b.vMaxDer+1e-6?'✓':'⚠')+' · '+nf(b.hfDer,2)+' mca</b></div>'+
+      '<div class="kv"><span>Pressão início derivação (Hin,d)</span><b>'+nf(b.hinDer,2)+' mca</b></div>'+
+      renderPipeCompTable(b.derCandidates,'Derivação')+
+      '<h4>3. Linha Principal ('+b.pipePri.nom+' · 1 setor/vez)</h4>'+
+      '<div class="kv"><span>Vazão pior setor / Vel. (máx. '+nf(b.vMaxPri,1)+')</span><b>'+nf(b.qOpM3h,2)+' m³/h · '+nf(b.vPri,2)+' m/s '+(b.vPri<=b.vMaxPri+1e-6?'✓':'⚠')+'</b></div>'+
+      '<div class="kv"><span>Trecho crítico / Perda (hfpri, H-W)</span><b>'+nf(b.lPriEff,1)+' m'+(S.critSecId?' (Setor '+S.critSecId+')':'')+' · '+nf(b.hfPri,2)+' mca</b></div>'+
+      renderPipeCompTable(b.priCandidates,'Principal');
+  }
+
+  const pumpEl=$('pumpOut');
+  if(pumpEl){
+    pumpEl.innerHTML=
+      '<h4>Sucção e Altura Manométrica Total</h4>'+
+      '<div class="kv"><span>Tubulação sucção ('+b.pipeSuc.nom+' · máx. '+nf(b.vMaxSuc,1)+')</span><b>V = '+nf(b.vSuc,2)+' m/s '+(b.vSuc<=b.vMaxSuc+1e-6?'✓':'⚠ >'+nf(b.vMaxSuc,1))+' · hf = '+nf(b.hfSuc,2)+' mca</b></div>'+
+      '<div class="kv"><span>Pressão entrada bomba (PEMB)</span><b>'+nf(b.pemb,2)+' mca</b></div>'+
+      '<div class="kv"><span>Hgs + filtros + cavalete + hfloc (5%)</span><b>'+nf(b.hgs+b.hfFilt+b.hfCav+b.hfLoc,2)+' mca</b></div>'+
+      '<div class="kv"><span>Altura Manométrica (Hman)</span><b>'+nf(b.hMan,2)+' mca</b></div>'+
+      '<h4>Ponto de Seleção (Folga Netafim 2014)</h4>'+
+      '<div class="kv"><span>Vazão de projeto (+5%)</span><b>'+nf(b.qProjM3h,2)+' m³/h</b></div>'+
+      '<div class="kv"><span>Altura manométrica projeto (+4%)</span><b>'+nf(b.hManProj,2)+' mca</b></div>'+
+      '<div class="kv"><span>Potência estimada do motor</span><b>'+nf(b.potCv,2)+' cv ('+nf(b.potCv*0.7355,2)+' kW)</b></div>';
+  const stEl=$('irrStatusStrip');
+  if(stEl){
+    if(!S.emit){
+      stEl.innerHTML='<h4>Fluxo de Dimensionamento (1 → 6)</h4><div class="kv"><span>Etapa 1</span><b>Selecione espécies e aplique os emissores na malha</b></div>';
+    }else{
+      const vSucOk=b.vSuc<=b.vMaxSuc+1e-6, vPriOk=b.vPri<=b.vMaxPri+1e-6;
+      stEl.innerHTML='<h4>Resumo do Dimensionamento</h4>'+
+        '<div class="kv"><span>Setores / Q op.</span><b>'+b.nSec+' set. (Nu rec: '+b.nuRec+') · '+nf(b.qOpM3h,2)+' m³/h</b></div>'+
+        '<div class="kv"><span>Vel. sucção / principal</span><b>'+nf(b.vSuc,2)+' m/s '+(vSucOk?'✓':'⚠')+' · '+nf(b.vPri,2)+' m/s '+(vPriOk?'✓':'⚠')+'</b></div>'+
+        '<div class="kv"><span>Hman / Potência</span><b>'+nf(b.hMan,2)+' mca · '+nf(b.potCv,2)+' cv</b></div>';
+    }
+  }
+  }
+
+  const matEl=$('matOut');
+  if(matEl){
+    if(!S.emit){
+      matEl.innerHTML='<p style="margin:2px 0">Aplique irrigação em pelo menos uma espécie para gerar a lista de materiais.</p>';
+    }else{
+      const emLabel=b.emt==='micro'?'Microaspersor completo (cabeça + bailarina + estaca + microtubo)':(b.emt==='gotejo'?'Gotejador botão':'Emissor integrado');
+      matEl.innerHTML=
+        '<div class="matCat">1. Linhas laterais e emissores</div>'+
+        '<div class="kv"><span>Tubo PE Ø '+b.dLat+' mm (+3% folga)</span><b>'+nf(b.lTubosLat,0)+' m ('+Math.ceil(b.lTubosLat/b.lRolo)+' rolo(s))</b></div>'+
+        '<div class="kv"><span>Conectores iniciais (Ci) / Finais (Cf)</span><b>'+b.ci+' unid. / '+b.cf+' unid.</b></div>'+
+        '<div class="kv"><span>Conectores união (Cun)</span><b>'+b.cun+' unid.</b></div>'+
+        '<div class="kv"><span>Tubo PE para chicote (1,2 m/linha)</span><b>'+nf(b.chicoteM,1)+' m</b></div>'+
+        '<div class="kv"><span>'+emLabel+'</span><b>'+Math.ceil(S.emit*b.marg)+' unid.</b></div>'+
+        '<div class="matCat">2. Derivações e linha principal</div>'+
+        '<div class="kv"><span>Tubo PVC derivação '+b.pipeDer.nom+' (barras 6 m)</span><b>'+b.barrasDer+' br ('+nf(S.derLen,1)+' m)</b></div>'+
+        '<div class="kv"><span>Tubo PVC principal '+b.pipePri.nom+' (barras 6 m)</span><b>'+b.barrasPri+' br ('+nf(S.mainLen,1)+' m)</b></div>'+
+        '<div class="kv"><span>Conexões (tês, joelhos, caps e reduções)</span><b>'+Math.ceil((b.activeSecs*4+4)*b.marg)+' pçs</b></div>'+
+        '<div class="matCat">3. Cavaletes e válvulas de setor</div>'+
+        '<div class="kv"><span>Válvula/registro de setor + tomadas pressão</span><b>'+b.activeSecs+' conj.</b></div>'+
+        '<div class="kv"><span>Ventosa simples efeito (1/2" ou 3/4")</span><b>'+b.activeSecs+' unid.</b></div>'+
+        '<div class="matCat">4. Sistema de filtragem e cabeçal</div>'+
+        '<div class="kv"><span>Filtro de disco/tela (≥ '+nf(b.qProjM3h,1)+' m³/h)</span><b>1 unid.</b></div>'+
+        '<div class="kv"><span>Manômetros + válvula alívio + hidrômetro</span><b>1 conj.</b></div>'+
+        '<div class="matCat">5. Bombeamento, sucção e comando</div>'+
+        '<div class="kv"><span>Tubo PVC sucção '+b.pipeSuc.nom+' ('+nf(b.lSuc,1)+' m)</span><b>'+b.barrasSuc+' br</b></div>'+
+        '<div class="kv"><span>Válvula de pé c/ crivo + válvula retenção</span><b>1 + 1 unid.</b></div>'+
+        '<div class="kv"><span>Conjunto Motobomba ('+nf(b.qProjM3h,1)+' m³/h × '+nf(b.hManProj,0)+' mca)</span><b>1 unid. (~'+nf(b.potCv,1)+' cv)</b></div>'+
+        '<div class="kv"><span>Quadro elétrico de comando e proteção</span><b>1 unid.</b></div>';
+    }
+  }
+}
+
+function upIrrSummary(){
+const b=renderBarrosPanels();
+const el=$('irrActList');if(!el)return;
+const secIds=Object.keys(S.sectors).map(Number).filter(sid=>S.sectors[sid].emit>0).sort((a,b)=>a-b);
+const ac=Object.keys(SP).filter(k=>SP[k].act&&SP[k].cfg);
+if(!ac.length){
+el.innerHTML='<p style="margin-top:6px">Nenhuma espécie com irrigação ativa.</p>';
+return;
+}
+let html='';
+if(S.emit>0){
+const highDer=b.vDer>b.vMaxDer+1e-6;
+const highV=b.vPri>b.vMaxPri+1e-6;
+const badLat=!b.latCalc.ok;
+const highSuc=b.vSuc>b.vMaxSuc+1e-6;
+const highVar=S.qVarPct>10.0;
+const lowSob=b.emt!=='micro'&&b.sobrep<15.0;
+const ferOut=!!$('agrKlMet')&&$('agrKlMet').value==='fereres'&&(b.Pw<20||b.Pw>65);
+if(highDer||highV||badLat||highSuc||highVar||lowSob||ferOut){
+const msgs=[];
+if(badLat)msgs.push(b.regMode==='NC'?'Perda na lateral ('+nf(b.hfLat,2)+' mca) excede Δh admissível ('+nf(b.latCalc.dhLatAdm,2)+' mca).':'Pressão início lateral ('+nf(b.latCalc.hinLat,2)+' mca) excede limite ('+nf(b.latCalc.hLim,0)+' mca).');
+if(highDer)msgs.push('Velocidade na derivação: '+nf(b.vDer,2)+' m/s (> '+nf(b.vMaxDer,1)+' m/s).');
+if(highV)msgs.push('Velocidade na principal: '+nf(b.vPri,2)+' m/s (> '+nf(b.vMaxPri,1)+' m/s).');
+if(highSuc)msgs.push('Velocidade na sucção: '+nf(b.vSuc,2)+' m/s (> '+nf(b.vMaxSuc,1)+' m/s).');
+if(highVar)msgs.push('Variação de vazão entre setores: '+nf(S.qVarPct,1)+'% (> 10%).');
+if(lowSob)msgs.push('Sobreposição entre emissores: '+nf(b.sobrep,1)+'% (< 15%).');
+if(ferOut)msgs.push('Equação de Fereres vale para Pw entre 20% e 65% (Pw = '+nf(b.Pw,1)+'%).');
+html+='<div class="hydAlert '+(badLat||highVar?'err':'')+'">⚠ '+msgs.join(' ')+'</div>';
+}else{
+html+='<div class="hydOk">✓ Hidráulica ('+b.regMode+') ok: '+nf(S.openFlow,2)+' m³/h · ΔQ set.: '+nf(S.qVarPct,1)+'% · Vpri: '+nf(b.vPri,2)+' m/s · Hman: '+nf(b.hManProj,1)+' mca.</div>';
+}
+}
+if(secIds.length){
+html+='<div style="margin-top:6px;font-weight:700;font-size:12px;color:var(--acc)">Cavaletes no meio dos setores ('+numSectors+' setores)</div>';
+secIds.forEach(sid=>{
+const sc=S.sectors[sid],meta=getSectorMeta(sid);
+const spList=[...sc.species];
+const zMid=(sc.zMin+sc.zMax)/2;const faixa=(SECG.nx>1?'X '+nf(sc.xMin+W/2,1)+' a '+nf(sc.xMax+W/2,1)+' m':'')+(SECG.nx>1&&SECG.nz>1?' · ':'')+(SECG.nz>1||SECG.nx<=1?'Z '+nf(sc.zMin+L/2,1)+' a '+nf(sc.zMax+L/2,1)+' m (meio: '+nf(zMid+L/2,1)+' m)':'');
+html+='<div class="secCard"><div class="secHead"><span><i class="secDot" style="background:'+meta.color+'"></i>'+meta.name+' ('+nf(sc.flow,2)+' m³/h · '+sc.emit+' em.)</span>'+
+'<button type="button" class="secBtn '+(meta.open?'on':'')+'" data-sec="'+sid+'">'+(meta.open?'Cavalete aberto':'Cavalete fechado')+'</button></div>'+
+'<div class="secMeta">Faixa: '+faixa+' · Derivação: '+nf(sc.derLen,1)+' m · Laterais: '+nf(sc.latLen,1)+' m'+(spList.length?' · Espécies: '+spList.map(esc).join(', '):'')+'</div>'+(($('derPos')&&$('derPos').value==='free')?'<div class="secMeta">Posição da derivação: <input type="number" class="secPct" data-sec="'+sid+'" min="0" max="100" step="5" value="'+Math.round(derPctOf(sid))+'" style="width:64px;padding:2px 4px"> % da largura do setor (0 = −X, 100 = +X)</div>':'')+'</div>';
+});
+}
+html+='<div style="margin-top:6px;font-size:11.5px;color:var(--mut)"><b>Emissores configurados:</b> '+ac.map(k=>{
+const c=SP[k].cfg,emName=EMITTERS[c.emt||'micro'].short;
+return esc(SP[k].n)+' ['+emName+', '+c.dl+'×'+c.de+' m, '+(c.f||40)+' L/h, R '+nf(c.r||2,1)+' m]';
+}).join(' · ')+'</div>';
+el.innerHTML=html;
+el.querySelectorAll('.secPct').forEach(inp=>{
+inp.onchange=()=>{
+const sid=+inp.getAttribute('data-sec'),v=parseFloat(inp.value);
+if(isNaN(v))delete secPct[sid];else secPct[sid]=clamp(v,0,100);
+rebuildIrr();upIrrSummary();stats();autosave();
+};
+});
+el.querySelectorAll('.secBtn').forEach(btn=>{
+btn.onclick=()=>{
+const sid=+btn.getAttribute('data-sec');
+sectorStates[sid]=!getSectorMeta(sid).open;
+if(!on&&sectorStates[sid])on=true;
+rebuildIrr();upIrrSummary();stats();autosave();
+};
+});
+}
+
+let gs='',sk=-1;
+function refresh(){const m={};plants.forEach(p=>m[p.sp+'|'+p.t0]=[p.sp,p.t0]);GK=Object.values(m);gs=sig();syncAll();rebuildIrr();upIrrSummary();stats();upStrata();updatePanelStatus();autosave()}
+
+
+/* =========================================================================
+ * BLOCO 9: INTERFACE DO PAINEL, EVENTOS DE PLANTIO, TEMPO E IRRIGAÇÃO
+ * Vincula controles HTML, linha do tempo (0–20 anos), espaçamentos, regimes NC/AC e limites de velocidade.
+ * ========================================================================= */
+const ch=$('chips');
+const G=[['Ciclo curto e cobertura',['mandioca','milho','feijao','arroz','horta','maracuja']],['Frutíferas e perenes',['acai','cupuacu','cacau','pupunha','banana','guarana','graviola','caja','acerola','pimenta','urucum']],['Florestais',['castanha','andiroba','copaiba','cumaru','seringueira','parica','taxi','sumauma','jatoba','cedro','inga']]];
+for(const k in SP){SP[k].irr=false;SP[k].act=false}
+const MT={mandioca:1,milho:.5,feijao:.3,arroz:.5,horta:.5,acai:5,cupuacu:6,cacau:5,pupunha:4,banana:2,guarana:4,graviola:5,caja:8,acerola:3,pimenta:3,castanha:20,andiroba:15,copaiba:15,cumaru:15,seringueira:12,parica:8,taxi:6,sumauma:20,jatoba:20,cedro:15,inga:6,maracuja:1,urucum:4};
+for(const k in SP)SP[k].m=MT[k]||5;
+const ST={c:'Placenta · 0 a 2 anos',b:'Baixo a médio · sub-bosque',m:'Médio a alto · intermediário',a:'Alto · dossel produtivo',e:'Emergente · longo prazo',s:'Serviço e biomassa · poda'};
+const SS={mandioca:['c',1],milho:['c',.4],feijao:['c',.3],arroz:['c',.4],horta:['c',.6],cacau:['b',0,0,1],cupuacu:['b',0,0,1],pimenta:['b',0,10,1],banana:['m',6,0,1],acerola:['m',0,0,1],graviola:['m',0,0,1],guarana:['m',0,0,1],acai:['a',0,0,4],pupunha:['a',0,0,2],caja:['a'],castanha:['e'],andiroba:['e'],copaiba:['e'],cumaru:['e'],seringueira:['e'],jatoba:['e',0],cedro:['e',0],sumauma:['e'],inga:['s',0,0,2],taxi:['s',7,0,2],parica:['s',7],maracuja:['c',4,2],urucum:['s',0,0,2]};
+for(const k in SS){const v=SS[k];SP[k].st=v[0];SP[k].out=v[1]||0;SP[k].ren=v[2]||0;SP[k].pod=v[3]||0}
+SP.parica.m=6;
+const sig=()=>GK.map(g=>pvt(g[0],g[1])?1:0).join(''),yr=v=>v.toFixed(1).replace('.',',');
+function upStrata(){
+let h='<p>Ano '+yr(age)+' · '+(age<2?'placenta: o ciclo curto cobre o solo':age<6?'sub-bosque e intermediários crescendo':age<12?'dossel produtivo fechando':'emergentes dominando')+'</p>',any=false;
+for(const k in ST){const ids=Object.keys(SP).filter(i=>SP[i].st===k&&LS[i].length);if(!ids.length)continue;any=true;h+='<h3>'+ST[k]+'</h3>'+ids.map(i=>{const s=SP[i],ps=LS[i],t0=Math.min.apply(null,ps.map(p=>p.t0)),g=!ps.some(pv),a0=age-t0,a=s.ren?a0%s.ren:a0,r=a/Math.max(.1,s.m),t=g?(a0<0?'plantio no ano '+yr(t0):'colhida'+(s.out?' aos '+yr(t0+s.out)+' anos':'')):(r<.5?'jovem':r<1?'em crescimento':'adulta')+(s.out?' · sai aos '+yr(s.out):'')+(s.ren?' · renova aos '+yr(s.ren):'')+(s.pod?' · poda a cada '+s.pod:'');return '<div class="sr'+(g?' gone':'')+'"><i style="background:'+s.L+'"></i>'+s.n+'<small>'+t+'</small></div>'}).join('')}
+$('strata').innerHTML=any?h:h+'<p>Nenhuma planta no quadro.</p>';rep()}
+const iw=$('irrSp');
+function updatePanelStatus(){
+if(!$('panelStatus'))return;
+const spName=SP[sel]?SP[sel].n:'';
+$('panelStatus').textContent=(tool==='del'?'Remover':('Plantar: '+spName))+' · Ano '+yr(age);
+}
+function setTool(t){
+tool=t;autosave();
+$('tPlant').classList.toggle('on',t==='plant');
+$('tDel').classList.toggle('on',t==='del');
+updatePanelStatus();
+}
+$('tPlant').onclick=()=>setTool('plant');$('tDel').onclick=()=>setTool('del');
+if($('hIrrToggle'))$('hIrrToggle').onclick=()=>{on=!on;applyVis();autosave()};
+
+let panelCollapsed=false;
+$('panelToggle').onclick=()=>{
+panelCollapsed=!panelCollapsed;
+$('panel').classList.toggle('collapsed',panelCollapsed);
+$('panelToggle').textContent=panelCollapsed?'Expandir painel ▲':'Recolher painel ▼';
+setTimeout(size,260);
+};
+
+const off=()=>[+$('gx').value||0,+$('gz').value||0],sp2=()=>[Math.max(.5,+$('sx').value||5),Math.max(.5,+$('sz').value||5)],MAXP=40000,msg=t=>$('msg').textContent=t;
+const onGrid=(v,o,s)=>{const k=(v-o)/s;return Math.abs(k-Math.round(k))*s<=.26};
+$('fill').onclick=()=>{const a=sp2(),sx=a[0],sz=a[1],n=(Math.floor((W-sx/2)/sx+1e-6)+1)*(Math.floor((L-sz/2)/sz+1e-6)+1);
+if(plants.length+n>MAXP){msg('Limite de '+MAXP+' plantas no modelo. Aumente o espaçamento ou remova plantas.');return}
+const o=off(),r=fill(sel,sx,sz,-W/2+sx/2+o[0],-L/2+sz/2+o[1]);msg('Adicionadas '+r.a+' plantas de '+SP[sel].n+' (espaçamento '+sx+' × '+sz+' m).'+(r.o?' '+r.o+' posições já ocupadas por outra planta (use outro espaçamento ou desloque o início da grade).':'')+(r.f?' '+r.f+' fora do quadro.':'')+late());refresh()};
+$('unfill').onclick=()=>{const a=sp2(),sx=a[0],sz=a[1],ox=-W/2+sx/2+off()[0],oz=-L/2+sz/2+off()[1];
+const r={length:removeWhere(p=>p.sp===sel&&onGrid(p.x,ox,sx)&&onGrid(p.z,oz,sz))};
+msg(r.length?'Removidas '+r.length+' plantas de '+SP[sel].n+'.':'Nenhuma planta de '+SP[sel].n+' nessa grade. Use o mesmo espaçamento do plantio.');refresh()};
+$('clr').onclick=()=>{clearAll();refresh()};
+function sl(id,out,fn){$(id).oninput=()=>{$(out).textContent=$(id).value.replace('.',',');fn();autosave()}}
+const fit=()=>{rad=clamp(Math.max(W,L)*1.5,30,1600);cam()};
+function applyDim(){
+const wVal=clamp(+$('W').value||50,5,1000);
+const lVal=clamp(+$('L').value||50,5,1000);
+W=wVal;L=lVal;updateField();fit();autosave();
+}
+['W','L'].forEach(id=>{
+$(id).addEventListener('change',()=>{$(id).value=clamp(+$(id).value||50,5,1000);applyDim()});
+$(id).addEventListener('input',()=>{const v=+$(id).value;if(v>=5&&v<=1000)applyDim()});
+});
+$('showScale').onchange=()=>{buildScaleRulers();autosave()};
+$('A').oninput=()=>setAge(+$('A').value);
+function setAge(v){age=clamp(v,0,20);$('A').value=age;$('vA').textContent=age.toFixed(1).replace('.',',');const g=sig();if(g!==gs){gs=g;refresh()}else syncAll();const k5=Math.floor(age*5);if(k5!==sk){sk=k5;upStrata()}updatePanelStatus();autosave()}
+function setPlay(v){
+play=v;autosave();
+if($('tOn'))$('tOn').classList.toggle('on',v);
+if($('tOff'))$('tOff').classList.toggle('on',!v);
+if($('hPlayToggle')){
+$('hPlayToggle').textContent=v?'⏸ Pausar':'▶ Tempo';
+$('hPlayToggle').classList.toggle('on',v);
+}
+}
+if($('tOn'))$('tOn').onclick=()=>{if(age>=20)setAge(0);setPlay(true)};
+if($('tOff'))$('tOff').onclick=()=>setPlay(false);
+if($('hPlayToggle'))$('hPlayToggle').onclick=()=>{if(!play&&age>=20)setAge(0);setPlay(!play)};
+
+$('emt').onchange=()=>{
+const em=EMITTERS[$('emt').value]||EMITTERS.micro;
+$('F').value=em.defaultF;$('vF').textContent=em.defaultF;
+$('R').value=em.defaultR;$('vR').textContent=String(em.defaultR).replace('.',',');
+$('de').value=em.defaultDe;
+syncActiveCfgFromUI();
+};
+function syncActiveCfgFromUI(){
+const c=cfg();let changed=false;
+for(const k in SP)if(SP[k].act&&SP[k].irr){SP[k].cfg=Object.assign({},c);changed=true}
+if(changed)refresh();else stats();
+}
+sl('F','vF',syncActiveCfgFromUI);sl('R','vR',syncActiveCfgFromUI);$('ent').onchange=refresh;$('derDir').onchange=refresh;$('nSec').onchange=refresh;$('nSec').oninput=refresh;$('secDir').onchange=()=>{toggleSecUI();refresh()};['nSecX','nSecZ'].forEach(i=>{$(i).onchange=refresh;$(i).oninput=refresh});$('derPos').onchange=()=>{toggleDerUI();refresh()};$('derPct').onchange=()=>{secPct={};refresh()};$('derPct').oninput=()=>{secPct={};refresh()};
+['dl','de','dc','np'].forEach(i=>$(i).addEventListener('change',syncActiveCfgFromUI));
+$('showI').onchange=applyVis;
+function toggleRegParams(){
+  const isAC=$('regMode')&&$('regMode').value==='AC';
+  if($('ncParams'))$('ncParams').hidden=isAC;
+  if($('acParams'))$('acParams').hidden=!isAC;
+  upIrrSummary();stats();autosave();
+}
+if($('regMode'))$('regMode').onchange=toggleRegParams;
+if($('jetMode'))$('jetMode').onchange=()=>{rebuildIrr();autosave()};
+['emK','emX','emM','emCU','emCVf','acPmin','acFolga','acPmax','acPN','emConn',
+ 'agrEto','agrKc','agrEa','agrKlMet','agrCC','agrPM','agrDa','agrZ','agrF','agrTid','agrTR',
+ 'dLat','dDer','dPri','vMaxDer','vMaxPri','vMaxSuc','dzLat','dzDer','dzPri','lSuc','dSuc','hgs','hfFilt','hfCav','mbRend','lRolo','matMarg'
+].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',()=>{upIrrSummary();stats();autosave()});el.addEventListener('change',()=>{upIrrSummary();stats();autosave()})}});
+const cfg=()=>({
+emt:EMITTERS[$('emt').value]?$('emt').value:'micro',
+dl:Math.max(.5,+$('dl').value||5),
+de:Math.max(.2,+$('de').value||5),
+dc:+$('dc').value||0,
+np:clamp(Math.round(+$('np').value||1),1,6),
+f:clamp(+$('F').value||40,1,120),
+r:clamp(+$('R').value||2,.3,3.5)
+});
+const imsg=t=>$('imsg').textContent=t;
+const irrDone=(a,x)=>{buildLists();refresh();imsg(a+(S.emit?' Emissores: '+S.emit+'.':(x||'')))};
+$('iAdd').onclick=()=>{let n=0;for(const k in SP)if(SP[k].irr){SP[k].act=true;SP[k].cfg=cfg();n++}irrDone(n?'Irrigação aplicada/atualizada em '+n+' espécie(s).':'Marque ao menos uma espécie.',' Nenhuma planta das espécies marcadas está dentro do alcance: plante antes ou ajuste os espaçamentos.')};
+$('iDel').onclick=()=>{let n=0;for(const k in SP)if(SP[k].irr&&SP[k].act){SP[k].act=false;SP[k].irr=false;n++}irrDone(n?'Irrigação removida de '+n+' espécie(s).':'Marque ao menos uma espécie ativa para remover.')};
+$('iClr').onclick=()=>{for(const k in SP){SP[k].act=false;SP[k].irr=false}irrDone('Irrigação removida de todas as espécies.')};
+$('iOn').onclick=()=>{on=true;applyVis();autosave()};$('iOff').onclick=()=>{on=false;applyVis();autosave()};
+
+
+/* =========================================================================
+ * BLOCO 10: METADADOS AGRONÔMICOS, CADASTRO DE ESPÉCIES, CAPTURA GRÁFICA E RELATÓRIO TÉCNICO
+ * Armazena altura adulta, nomes científicos, usos, captura vistas 3D (Perspectiva e Topo)
+ * e gera o relatório consolidado para impressão/PDF.
+ * ========================================================================= */
+const HT={mandioca:1.6,milho:2.3,feijao:.5,arroz:1,horta:.9,acai:10,cupuacu:6,cacau:3.5,pupunha:9,banana:4,guarana:3,graviola:6,caja:14,acerola:3,pimenta:3,castanha:30,andiroba:28,copaiba:22,cumaru:24,seringueira:24,parica:24,taxi:12,sumauma:36,jatoba:28,cedro:28,inga:11,maracuja:2.5,urucum:4.5};
+const SCI={mandioca:'Manihot esculenta',milho:'Zea mays',feijao:'Phaseolus vulgaris / Vigna unguiculata',arroz:'Oryza sativa',horta:'Couve, taioba, ervas medicinais e temperos',acai:'Euterpe oleracea',cupuacu:'Theobroma grandiflorum',cacau:'Theobroma cacao',pupunha:'Bactris gasipaes',banana:'Musa spp.',guarana:'Paullinia cupana',graviola:'Annona muricata',caja:'Spondias mombin',acerola:'Malpighia emarginata',pimenta:'Piper nigrum',castanha:'Bertholletia excelsa',andiroba:'Carapa guianensis',copaiba:'Copaifera spp.',cumaru:'Dipteryx odorata',seringueira:'Hevea brasiliensis',parica:'Schizolobium amazonicum',taxi:'Sclerolobium paniculatum',sumauma:'Ceiba pentandra',jatoba:'Hymenaea courbaril',cedro:'Cedrela odorata',inga:'Inga spp.',maracuja:'Passiflora edulis',urucum:'Bixa orellana'};
+const USO={mandioca:'Raízes (colheita entre 8 e 14 meses)',milho:'Grãos; palhada para cobertura',feijao:'Grãos (caupi); cobertura do solo',arroz:'Grãos; palhada',horta:'Folhas, temperos e PANCs',acai:'Frutos e palmito (manejo de touceira com desbaste de estipes altos a cada 4 anos)',cupuacu:'Polpa e sementes (poda anual de limpeza e abertura de copa)',cacau:'Amêndoas (poda anual de condução e entrada de luz)',pupunha:'Palmito e frutos (corte seletivo de perfilhos a cada 2 anos)',banana:'Frutos e biomassa (desbaste de perfilhos; sai aos 6 anos com fechamento do dossel)',guarana:'Sementes',graviola:'Frutos',caja:'Frutos (taperebá)',acerola:'Frutos',pimenta:'Grãos (especiaria); renovar a cada 8 a 12 anos',castanha:'Castanhas (extrativismo)',andiroba:'Sementes para óleo; madeira',copaiba:'Óleo-resina (sangria)',cumaru:'Sementes; madeira de lei',seringueira:'Látex (sangria)',parica:'Madeira leve; sombra inicial',taxi:'Biomassa, lenha e estacas; fixa nitrogênio',sumauma:'Árvore emergente; equilíbrio ecológico',jatoba:'Madeira nobre; resina',cedro:'Madeira nobre',inga:'Sombra, adubação verde e biomassa (poda)',maracuja:'Frutos (polpa); dois ciclos',urucum:'Planta de serviço (atrai mamangavas); colorau'};
+for(const k in SP){const s=SP[k];s.h0=s.h=HT[k];s.sci=SCI[k]||'';s.uso=USO[k]||'';s.obs='';s.pc=(k==='pupunha'||k==='acai')?3:1}
+for(let i=0;i<3;i++)G[i][1].forEach(k=>SP[k].cat='cpf'[i]);
+const CAT={c:'Ciclo curto e cobertura',p:'Frutíferas e perenes',f:'Florestais'},ORD=[].concat(G[0][1],G[1][1],G[2][1]),STS={c:'placenta',b:'sub-bosque',m:'intermediário',a:'dossel',e:'emergente',s:'serviço'};
+const dsc=s=>STS[s.st]+' · '+nf(s.h,1)+' m',esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),dot=s=>'<i style="background:'+s.L+'"></i>';
+const late=()=>{const s=SP[sel],t=tp();return age<t?' Plantio no ano '+yr(t)+': as plantas aparecem a partir dessa idade.':(s.out>0&&age-t>=s.out?' Nesta idade a planta já foi colhida; volte o tempo para vê-la.':'')};
+const AUT='Elaborado por: José Renato Magno Xavier (Eng. Agrônomo, Mestre em Agronomia, Especialista em Irrigação e Gestão de Recursos Hídricos, Extensionista Agropecuário - Rurap/GEA/AP)';
+let eid='acai',nx=0,tabN=5;
+function loadCfgToUI(c){
+if(!c)return;
+if(c.emt&&EMITTERS[c.emt])$('emt').value=c.emt;
+$('dl').value=c.dl;$('de').value=c.de;$('dc').value=c.dc;$('np').value=c.np;
+if(c.f!=null){$('F').value=c.f;$('vF').textContent=c.f}
+if(c.r!=null){$('R').value=c.r;$('vR').textContent=String(c.r).replace('.',',')}
+}
+function updateIsoOptions(){
+const t=$('isoType').value,vEl=$('isoVal');
+if(t==='all'){
+vEl.disabled=true;
+vEl.innerHTML='<option value="">—</option>';
+iso.val='';
+}else if(t==='st'){
+vEl.disabled=false;
+const prev=iso.val;
+vEl.innerHTML=Object.keys(ST).map(k=>'<option value="'+k+'">'+esc(ST[k])+'</option>').join('');
+if(ST[prev])vEl.value=prev;
+iso.val=vEl.value;
+}else if(t==='sp'){
+vEl.disabled=false;
+const prev=iso.val;
+const ids=ORD.filter(k=>SP[k]).concat(Object.keys(SP).filter(k=>!ORD.includes(k)));
+vEl.innerHTML=ids.map(k=>'<option value="'+k+'">'+esc(SP[k].n)+'</option>').join('');
+if(SP[prev])vEl.value=prev;
+else if(SP[sel])vEl.value=sel;
+iso.val=vEl.value;
+}
+applyIsolation();stats();
+}
+$('isoType').onchange=()=>{iso.type=$('isoType').value;updateIsoOptions()};
+$('isoVal').onchange=()=>{iso.val=$('isoVal').value;applyIsolation()};
+$('isoDim').onclick=()=>{iso.mode='dim';$('isoDim').classList.add('on');$('isoHide').classList.remove('on');applyIsolation();stats()};
+$('isoHide').onclick=()=>{iso.mode='hide';$('isoHide').classList.add('on');$('isoDim').classList.remove('on');applyIsolation();stats()};
+$('focusClear').onclick=()=>{iso.type='all';$('isoType').value='all';updateIsoOptions()};
+
+function buildLists(){const ids=ORD.filter(k=>SP[k]).concat(Object.keys(SP).filter(k=>!ORD.includes(k)));ch.innerHTML='';iw.innerHTML='';
+for(const cc in CAT){const ls=ids.filter(k=>SP[k].cat===cc);if(!ls.length)continue;const h=document.createElement('h3');h.textContent=CAT[cc];ch.appendChild(h);iw.appendChild(h.cloneNode(true));
+ls.forEach(id=>{const s=SP[id],b=document.createElement('button');b.className='sp'+(id===sel?' on':'');b.innerHTML='<b>'+dot(s)+esc(s.n)+'</b><small>'+dsc(s)+'</small>';
+b.onclick=()=>{sel=id;autosave();ch.querySelectorAll('.sp').forEach(x=>x.classList.toggle('on',x===b));$('sx').value=s.s[0];$('sz').value=s.s[1];setTool('plant');if(iso.type==='sp'){$('isoVal').value=id;iso.val=id;applyIsolation()}};ch.appendChild(b);
+const l=document.createElement('label'),k=document.createElement('input');l.className='ck';k.type='checkbox';k.checked=!!s.irr;k.onchange=()=>{s.irr=k.checked;if(k.checked&&s.cfg)loadCfgToUI(s.cfg);autosave()};l.appendChild(k);l.appendChild(document.createTextNode(' '+s.n));iw.appendChild(l)})}
+$('eS').innerHTML=ids.map(k=>'<option value="'+k+'">'+esc(SP[k].n)+'</option>').join('');
+$('eM').innerHTML=ORD.map(k=>'<option value="'+k+'">Como '+esc(SP[k].n)+'</option>').join('');
+$('eT').innerHTML=Object.keys(ST).map(k=>'<option value="'+k+'">'+ST[k]+'</option>').join('');
+if(iso.type==='sp')updateIsoOptions();updatePanelStatus();}
+function eFill(id){eid=id;const s=SP[id];$('eS').value=id;$('eN').value=s.n;$('eC').value=s.sci;$('eK').value=s.cat;$('eT').value=s.st;$('eM').value=s.mdl;$('eL').value=s.L;$('eH').value=s.h;$('eA').value=s.m;$('eO').value=s.out;$('eR').value=s.ren;$('eP').value=s.pod;$('eV').value=s.pc;$('eX').value=s.s[0];$('eZ').value=s.s[1];$('eU').value=s.uso;$('eB').value=s.obs}
+$('eS').onchange=()=>eFill($('eS').value);
+$('eSave').onclick=()=>{const s=SP[eid],mdl=$('eM').value,rb=mdl!==s.mdl;
+s.n=$('eN').value.trim()||s.n;s.sci=$('eC').value.trim();s.cat=$('eK').value;s.st=$('eT').value;s.mdl=mdl;s.h0=HT[mdl];s.h=Math.max(.2,+$('eH').value||s.h0);s.m=Math.max(.1,+$('eA').value||s.m);s.out=Math.max(0,+$('eO').value||0);s.ren=Math.max(0,+$('eR').value||0);s.pod=Math.max(0,+$('eP').value||0);s.pc=clamp(Math.round(+$('eV').value||1),1,10);s.s=[Math.max(.5,+$('eX').value||5),Math.max(.5,+$('eZ').value||5)];s.uso=$('eU').value.trim();s.obs=$('eB').value.trim();s.L=$('eL').value;
+if(rb){const m=IM[eid];if(m){m.ms.forEach(x=>{pg.remove(x);disposeGeo(x.geometry)});IM[eid]=null}tpl(eid)}else if(s.mats.leaf)s.mats.leaf.color.set(s.L);
+buildLists();eFill(eid);refresh();$('eMsg').textContent='Espécie salva.'};
+$('eNew').onclick=()=>{let id;do id='x'+(++nx);while(SP[id]);SP[id]={n:'Nova espécie',sci:'',cat:'p',st:'m',mdl:'cupuacu',h:6,h0:HT.cupuacu,m:5,out:0,ren:0,pod:0,pc:1,s:[5,5],L:'#e57373',W:'#7a6550',F:'#e8a838',uso:'',obs:'',e:1,custom:1,irr:false,act:false};LS[id]=[];tpl(id);buildLists();eFill(id);autosave();$('eMsg').textContent='Nova espécie criada: edite os campos e salve. Ela já está na lista de irrigação.'};
+$('eDel').onclick=()=>{const s=SP[eid];if(!s.custom){$('eMsg').textContent='Só espécies adicionadas por você podem ser excluídas.';return}
+removeWhere(p=>p.sp===eid);const m=IM[eid];if(m)m.ms.forEach(x=>{pg.remove(x);disposeGeo(x.geometry)});
+if(s.geo)for(const k in s.geo)disposeGeo(s.geo[k]);
+if(s.mats)for(const k in s.mats)disposeMat(s.mats[k]);
+delete IM[eid];delete SP[eid];delete LS[eid];if(sel===eid)sel='acai';if(iso.type==='sp'&&iso.val===eid){iso.type='all';$('isoType').value='all';updateIsoOptions()}buildLists();eFill('acai');refresh();$('eMsg').textContent='Espécie excluída.'};
+function tab(n){tabN=n;[1,2,3,4,5,6].forEach(i=>{$('t'+i).hidden=i!==n;$('b'+i).classList.toggle('on',i===n)});if(n===3)rep();if(n===6)renderModels();if(n===4){upIrrSummary();stats()}}
+[1,2,3,4,5,6].forEach(i=>$('b'+i).onclick=()=>tab(i));
+if($('spSearch'))$('spSearch').oninput=()=>{
+const q=$('spSearch').value.trim().toLowerCase();
+ch.querySelectorAll('.sp').forEach(btn=>{
+btn.style.display=(!q||btn.textContent.toLowerCase().includes(q))?'':'none';
+});
+};
+function prodHtml(){const a=$('rProd').value.trim(),b=$('rCom').value.trim();return (a||b)?'<table class="rt"><tr><td>Produtor</td><td>'+esc(a||'—')+'</td></tr><tr><td>Comunidade / Município</td><td>'+esc(b||'—')+'</td></tr></table>':''}
+['rProd','rCom'].forEach(i=>$(i).addEventListener('input',()=>rep()));
+function rep(){if(tabN===3)$('rpt').innerHTML=repHtml(false)}
+
+function captureViewsForReport(){
+const prevTg=tg.clone();
+const prevRad=rad;
+const prevTh=th;
+const prevPh=ph;
+const prevMode=camMode;
+let isoDataUrl='';
+let topDataUrl='';
+const snapCanvas=()=>{
+  try{
+    renderer.render(scene,camera);
+    return renderer.domElement.toDataURL('image/png');
+  }catch(_){
+    return '';
+  }
+};
+try{
+  // 1. Vista em Perspectiva
+  tg.set(0,1.5,0);
+  rad=clamp(Math.max(W,L)*1.5,30,1600);
+  th=.8;ph=1;
+  cam();
+  isoDataUrl=snapCanvas();
+
+  // 2. Vista em Topo (croqui técnico)
+  const fovRad=camera.fov*Math.PI/180;
+  const tanHalf=Math.tan(fovRad/2);
+  const aspect=Math.max(0.4,camera.aspect||1);
+  const spanZ=L*1.22;
+  const spanX=(W*1.22)/aspect;
+  tg.set(0,0,0);
+  th=0;ph=0.001;
+  rad=clamp(Math.max(spanZ/2,spanX/2)/tanHalf,20,2200);
+  cam();
+  topDataUrl=snapCanvas();
+}finally{
+  tg.copy(prevTg);
+  rad=prevRad;
+  th=prevTh;
+  ph=prevPh;
+  camMode=prevMode;
+  cam();
+  renderer.render(scene,camera);
+}
+return {iso:isoDataUrl,top:topDataUrl};
+}
+
+function viewsHtml(shots){
+const isoSrc=shots&&shots.iso?shots.iso:'';
+const topSrc=shots&&shots.top?shots.top:'';
+const card=(title,src,alt)=>
+  '<figure class="doc-view-card"><figcaption>'+esc(title)+'</figcaption>'+
+  (src
+    ?'<img src="'+src+'" alt="'+esc(alt)+'">'
+    :'<div class="doc-view-empty">Não foi possível capturar esta vista do canvas WebGL.</div>')+
+  '</figure>';
+return '<h2>Representação Gráfica do SAF (Ano '+yr(age)+')</h2>'+
+  '<p>Capturas automáticas do modelo 3D em Perspectiva e em Topo (croqui técnico) para apoio à extensão rural e execução.</p>'+
+  '<div class="doc-views">'+
+  card('Vista em Perspectiva',isoSrc,'Vista 3D em perspectiva do sistema agroflorestal')+
+  card('Vista em Topo (Croqui Técnico)',topSrc,'Vista superior em planta baixa / croqui técnico do sistema agroflorestal')+
+  '</div>';
+}
+
+function repHtml(f,shots){const ha=W*L/10000,ids=Object.keys(SP).filter(k=>LS[k].length),ev=[];let nc=0,np=0;
+const tr=ids.map(k=>{const s=SP[k],a=LS[k],v=a.length,t=a.map(p=>p.t0),mn=Math.min.apply(null,t),mx=Math.max.apply(null,t);nc+=v;np+=v*s.pc;
+{const lim=s.out?mn+s.out:Infinity,fim=Math.min(20,lim),e9=1e-9;ev.push([mn,'Plantio de '+s.n]);
+if(s.m>0&&mn+s.m<lim-e9&&mn+s.m<=20)ev.push([mn+s.m,'Porte adulto de '+s.n]);
+if(s.pod)for(let y=mn+s.pod;y<=fim+e9&&y<lim-e9;y+=s.pod)if(y-mn>=s.m*.5)ev.push([y,'Poda de manutenção de '+s.n]);
+if(s.ren)for(let y=mn+s.ren;y<=fim+e9&&y<lim-e9;y+=s.ren)ev.push([y,'Renovação (novo ciclo) de '+s.n]);
+if(s.out)ev.push([lim,'Saída (colheita final) de '+s.n])}
+return '<tr><td>'+dot(s)+esc(s.n)+(f&&s.sci?'<br><em>'+esc(s.sci)+'</em>':'')+'</td>'+(f?'<td>'+ST[s.st].split(' · ')[0]+'</td>':'')+'<td>'+v+(v<a.length?' / '+a.length:'')+'</td><td>'+v*s.pc+'</td><td>'+(mn===mx?yr(mn):yr(mn)+' a '+yr(mx))+'</td><td>'+(s.out?'ano '+yr(mn+s.out):'permanece')+'</td>'+(f?'<td>'+nf(s.h,1)+' m</td><td>'+esc(s.uso||'')+'</td>':'')+'</tr>'}).join('');
+const hd='<tr><th>Espécie</th>'+(f?'<th>Estrato</th>':'')+'<th>Covas</th><th>Plantas</th><th>Plantio (ano)</th><th>Saída</th>'+(f?'<th>Altura</th><th>Produto / uso</th>':'')+'</tr>',ac=Object.keys(SP).filter(k=>SP[k].act&&SP[k].cfg);
+let h='<h2>Resumo do SAF (Ano '+yr(age)+')</h2><table class="rt"><tr><td>Quadro</td><td>'+W+' × '+L+' m ('+nf(ha,2)+' ha)</td></tr><tr><td>Idade simulada</td><td>Ano '+yr(age)+' de 20</td></tr><tr><td>Espécies plantadas</td><td>'+ids.length+'</td></tr><tr><td>Covas / plantas</td><td>'+nc+' / '+np+'</td></tr><tr><td>Plantas por hectare</td><td>'+nf(np/ha,0)+' plantas/ha ('+np+' plantas em '+nf(ha,2)+' ha)</td></tr></table>';
+if(f)h+=viewsHtml(shots);
+h+=ids.length?'<h2>Espécies no sistema</h2><table class="rt">'+hd+tr+'</table>':'<p>Nenhuma planta no quadro.</p>';
+const activeSecs=Object.keys(S.sectors).map(Number).filter(sid=>S.sectors[sid].emit>0).sort((a,b)=>a-b);
+h+='<h2>Irrigação e Setorização da Área</h2>'+(S.emit?'<table class="rt"><tr><td>Setorização da área</td><td>'+numSectors+' setor(es) de '+nf((W*L/10000)/numSectors,2)+' ha cada ('+activeSecs.length+' cavalete(s) com irrigação ativa)</td></tr>'+activeSecs.map(sid=>{const sc=S.sectors[sid],meta=getSectorMeta(sid);return '<tr><td><i style="background:'+meta.color+'"></i>'+meta.name+' ('+(meta.open?'aberto':'fechado')+')</td><td>Faixa '+nf(sc.zMin+L/2,1)+' a '+nf(sc.zMax+L/2,1)+' m · '+sc.emit+' emissores · Vazão: '+nf(sc.flow,2)+' m³/h · Tubulação: '+nf(sc.latLen,0)+' m</td></tr>'}).join('')+ac.map(k=>{const c=SP[k].cfg,emName=EMITTERS[c.emt||'micro'].name;return '<tr><td>'+dot(SP[k])+esc(SP[k].n)+'</td><td>'+emName+': laterais a cada '+c.dl+' m; emissores a cada '+c.de+' m ('+c.np+' por ponto); lateral a '+c.dc+' cm; '+(c.f||40)+' L/h; raio molhado '+nf(c.r||2,1)+' m</td></tr>'}).join('')+'<tr><td>Emissores totais</td><td>'+S.emit+' (Microaspersores: '+S.micro+' · Gotejadores: '+S.gotejo+' · Tubo gotejador: '+S.tubo+')</td></tr><tr><td>Tubulação por trecho</td><td>'+nf(S.len,1)+' m totais — Principal: '+nf(S.mainLen,1)+' m · Derivações: '+nf(S.derLen,1)+' m · Laterais: '+nf(S.latLen,1)+' m</td></tr><tr><td>Vazão por setor / total</td><td>'+nf(S.openFlow,2)+' m³/h (1 setor ativo) / '+nf(S.flow,2)+' m³/h (total instalado) · Velocidade principal: '+nf(S.velMain,2)+' m/s · Lâmina média: '+nf(S.appRateMmH,1)+' mm/h</td></tr><tr><td>Posição do cabeçal e derivação</td><td>Cabeçal: '+esc($('ent').options[$('ent').selectedIndex].text)+' · Derivação: '+esc($('derDir').options[$('derDir').selectedIndex].text)+'</td></tr></table>'+
+(function(){const b=S.barros||computeBarrosDesign();return '<h2>Dimensionamento Agronômico, Hidráulico ('+b.regMode+') e Motobomba</h2><table class="rt">'+
+'<tr><td>Área molhada (Aw / Pw) e Kl</td><td>Aw = '+nf(b.aw,2)+' m² · Pw = '+nf(b.Pw,1)+'% · Kl = '+nf(b.Kl,2)+' · ETloc = '+nf(b.etLoc,2)+' mm/dia</td></tr>'+
+'<tr><td>Água no solo (DTA / CTA / CRA)</td><td>DTA = '+nf(b.dta,2)+' mm/cm · CTA = '+nf(b.cta,1)+' mm · CRA = '+nf(b.cra,1)+' mm · TR máx. = '+b.trMax+' dia(s)</td></tr>'+
+'<tr><td>Lâminas (IRN / ITN) e operação</td><td>TR adotado = '+b.trAdot+' dia(s) · IRN = '+nf(b.irn,2)+' mm · ITN = '+nf(b.itn,2)+' mm · Vp = '+nf(b.vp,1)+' L/planta · Ta = '+nf(b.ta,2)+' h · Nu rec. = '+b.nuRec+'</td></tr>'+
+'<tr><td>Linha lateral ('+b.regMode+', Ø '+b.dLat+' mm)</td><td>Qll = '+nf(b.qLatLh,0)+' L/h · V = '+nf(b.vLat,2)+' m/s · hfll = '+nf(b.hfLat,2)+' mca · Hin,ll = '+nf(b.latCalc.hinLat,2)+' mca</td></tr>'+
+'<tr><td>Derivação ('+b.pipeDer.nom+') e Principal ('+b.pipePri.nom+')</td><td>Vder = '+nf(b.vDer,2)+' m/s · hfder = '+nf(b.hfDer,2)+' mca · Hin,d = '+nf(b.hinDer,2)+' mca · Vpri = '+nf(b.vPri,2)+' m/s · hfpri = '+nf(b.hfPri,2)+' mca</td></tr>'+
+'<tr><td>Alternativas comerciais (Principal)</td><td>'+(b.priCandidates||[]).map(c=>(c.cur?'<b>':'')+c.nom+': V='+nf(c.v,2)+' m/s, hf='+nf(c.hf,2)+' mca, Hman='+nf(c.hMan,1)+' mca (~'+nf(c.potCv,2)+' cv)'+(c.cur?' [adotado]</b>':'')).join(' | ')+'</td></tr>'+
+'<tr><td>Sucção ('+b.pipeSuc.nom+') e Motobomba</td><td>Vsuc = '+nf(b.vSuc,2)+' m/s · hfsuc = '+nf(b.hfSuc,2)+' mca · Hman = '+nf(b.hMan,2)+' mca · Seleção Netafim (+4%/+5%): '+nf(b.qProjM3h,2)+' m³/h × '+nf(b.hManProj,2)+' mca (~'+nf(b.potCv,1)+' cv)</td></tr>'+
+'</table><h2>Quantitativo Estimado de Materiais (Barros, Cap. 8.9)</h2><table class="rt">'+
+'<tr><td>1. Linhas laterais e emissores</td><td>Tubo PE Ø '+b.dLat+' mm: '+nf(b.lTubosLat,0)+' m ('+Math.ceil(b.lTubosLat/b.lRolo)+' rolo(s) de '+b.lRolo+' m) · Ci: '+b.ci+' unid. · Cf: '+b.cf+' unid. · Cun: '+b.cun+' unid. · Chicote: '+nf(b.chicoteM,1)+' m · Emissores (+'+nf((b.marg-1)*100,0)+'%): '+Math.ceil(S.emit*b.marg)+' unid.</td></tr>'+
+'<tr><td>2. Derivações e principal</td><td>Derivação '+b.pipeDer.nom+': '+b.barrasDer+' barras (6 m) · Principal '+b.pipePri.nom+': '+b.barrasPri+' barras (6 m)</td></tr>'+
+'<tr><td>3. Cavaletes, filtragem e bombeamento</td><td>'+b.activeSecs+' cavalete(s) c/ registro e ventosa · 1 filtro disco/tela · Sucção '+b.pipeSuc.nom+': '+b.barrasSuc+' barra(s) · 1 Motobomba ~'+nf(b.potCv,1)+' cv + quadro comando</td></tr>'+
+'</table>'})():'<p>Sem irrigação instalada.</p>');
+if(f){h+='<h2>Estratos</h2><table class="rt">'+Object.keys(ST).map(k=>{const ii=ids.filter(i=>SP[i].st===k);return ii.length?'<tr><td>'+ST[k]+'</td><td>'+ii.map(i=>esc(SP[i].n)).join(', ')+'</td></tr>':''}).join('')+'</table>';
+ev.sort((a,b)=>a[0]-b[0]);h+='<h2>Cronograma de manejo (horizonte de 20 anos)</h2><p>Operações previstas em todo o ciclo de 20 anos, independentemente da idade simulada.</p>'+(ev.length?'<table class="rt">'+ev.map(e=>'<tr><td>Ano '+yr(e[0])+'</td><td>'+esc(e[1])+(e[0]>20?' (além dos 20 anos simulados)':'')+'</td></tr>').join('')+'</table>':'<p>—</p>');
+const ob=ids.filter(k=>SP[k].obs).map(k=>'<p><b>'+esc(SP[k].n)+':</b> '+esc(SP[k].obs)+'</p>').join('');
+h='<h1>Relatório do Sistema Agroflorestal</h1><p>'+esc(AUT)+'</p><p>Gerado em '+new Date().toLocaleDateString('pt-BR')+'</p>'+prodHtml()+h+'<h2>Observações técnicas</h2>'+(ob||'<p>Sem observações cadastradas.</p>')+'<p>Modelo simplificado para planejamento; confirme espaçamentos, turnos de rega, perda de carga e curva da motobomba com a assistência técnica local.</p><p style="margin-top:8px;font-size:11.5px;color:#555">© '+new Date().getFullYear()+' José Renato Magno Xavier — Todos os direitos reservados. Uso autorizado para planejamento agroflorestal, ensino e extensão rural.</p>'}
+return h}
+$('rGen').onclick=()=>{const shots=captureViewsForReport();$('docb').innerHTML=repHtml(true,shots);$('doc').hidden=false;$('doc').scrollTop=0};
+$('dPrint').onclick=()=>{try{window.print()}catch(e){}};$('dClose').onclick=()=>{$('doc').hidden=true};
+buildLists();eFill('acai');
+
+/* =========================================================================
+ * BLOCO 11: PERSISTÊNCIA DO PROJETO (LOCALSTORAGE + EXPORTAÇÃO/IMPORTAÇÃO JSON)
+ * Serializa e restaura estado completo do talhão, espécies customizadas, setores e parâmetros hidráulicos.
+ * ========================================================================= */
+const KEY='saf3d:projeto',VER=1,FLD=['n','sci','cat','st','mdl','h','m','out','ren','pod','pc','L','W','F','uso','obs','irr','act','custom'],UIF=['sx','sz','gx','gz','tp','nSec','secDir','nSecX','nSecZ','derPos','derPct','emt','regMode','dl','de','dc','np','emK','emX','emM','emCU','emCVf','acPmin','acFolga','acPmax','acPN','emConn','agrEto','agrKc','agrEa','agrKlMet','agrCC','agrPM','agrDa','agrZ','agrF','agrTid','agrTR','ent','derDir','dLat','dDer','dPri','vMaxDer','vMaxPri','vMaxSuc','dzLat','dzDer','dzPri','lSuc','dSuc','hgs','hfFilt','hfCav','mbRend','lRolo','matMarg','F','R','spd','jetMode','rProd','rCom'];
+let LSok=false,ready=false,stm=0,DEF=null,pcf=0;
+const pm=t=>{$('pmsg').textContent=t;msg(t)},num=(x,a,b,d)=>{x=+x;return isFinite(x)?clamp(x,a,b):d},quotaErr=e=>!!e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014);
+function snap(){const ui={},g2={},species={},secOpen={},secPctO={};UIF.forEach(i=>{if($(i))ui[i]=$(i).value});ui.showI=$('showI').checked;ui.showScale=$('showScale').checked;
+for(const k in sectorStates)secOpen[k]=!!sectorStates[k];
+for(const k in secPct)secPctO[k]=secPct[k];
+plants.forEach(p=>{const k=p.sp+'|'+p.t0;(g2[k]=g2[k]||{sp:p.sp,t0:p.t0,p:[]}).p.push(Math.round(p.x*2),Math.round(p.z*2))});
+for(const k in SP){const s=SP[k],v={};FLD.forEach(f=>{if(s[f]!==undefined)v[f]=s[f]});v.s=s.s.slice();if(s.cfg)v.cfg=Object.assign({},s.cfg);species[k]=v}
+return{version:VER,savedAt:new Date().toISOString(),W:W,L:L,age:age,sel:sel,tool:tool,play:play,on:on,secOpen:secOpen,secPct:secPctO,ui:ui,species:species,plants:Object.values(g2)}}
+function cleanInto(s,v){if(typeof v.n==='string'&&v.n.trim())s.n=v.n.slice(0,60);['sci','uso','obs'].forEach(f=>{if(typeof v[f]==='string')s[f]=v[f].slice(0,500)});
+if(CAT[v.cat])s.cat=v.cat;if(ST[v.st])s.st=v.st;if(HT[v.mdl])s.mdl=v.mdl;s.h0=HT[s.mdl];
+s.h=num(v.h,.2,60,s.h);s.m=num(v.m,.1,40,s.m);s.out=num(v.out,0,60,s.out);s.ren=num(v.ren,0,60,s.ren);s.pod=num(v.pod,0,20,s.pod);s.pc=Math.round(num(v.pc,1,10,s.pc));
+if(Array.isArray(v.s)&&v.s.length===2)s.s=[num(v.s[0],.5,100,5),num(v.s[1],.5,100,5)];
+['L','W','F'].forEach(f=>{if(/^#[0-9a-fA-F]{6}$/.test(v[f]))s[f]=v[f]});
+s.irr=!!v.irr;s.act=!!v.act;const c=v.cfg;
+if(c&&typeof c==='object')s.cfg={emt:EMITTERS[c.emt]?c.emt:'micro',dl:num(c.dl,.5,100,5),de:num(c.de,.2,100,5),dc:num(c.dc,-300,300,50),np:Math.round(num(c.np,1,6,1)),f:num(c.f,1,120,40),r:num(c.r,.3,3.5,2)};else{delete s.cfg;s.act=false}}
+const BAD_KEYS=new Set(['__proto__','constructor','prototype']);
+const isSafeKey=k=>typeof k==='string'&&!BAD_KEYS.has(k);
+function applyState(o){if(!o||typeof o!=='object'||Array.isArray(o))throw 'invalid';
+const sv=o.species&&typeof o.species==='object'&&!Array.isArray(o.species)?o.species:{},u=o.ui&&typeof o.ui==='object'&&!Array.isArray(o.ui)?o.ui:{},D=DEF.ui;
+secPct={};if(o.secPct&&typeof o.secPct==='object'&&!Array.isArray(o.secPct))for(const k in o.secPct)if(Object.prototype.hasOwnProperty.call(o.secPct,k)&&isSafeKey(k)&&/^[1-9]\d?$/.test(k))secPct[k]=num(o.secPct[k],0,100,50);
+sectorStates={1:true};if(o.secOpen&&typeof o.secOpen==='object'&&!Array.isArray(o.secOpen))for(const k in o.secOpen)if(Object.prototype.hasOwnProperty.call(o.secOpen,k)&&isSafeKey(k)&&/^[1-9]\d?$/.test(k))sectorStates[k]=!!o.secOpen[k];
+for(const k in SP)if(SP[k].custom&&!Object.prototype.hasOwnProperty.call(sv,k)){removeWhere(p=>p.sp===k);const m=IM[k];if(m)m.ms.forEach(x=>{pg.remove(x);disposeGeo(x.geometry)});delete IM[k];delete SP[k];delete LS[k]}
+for(const k in sv){if(!Object.prototype.hasOwnProperty.call(sv,k)||!isSafeKey(k))continue;const v=sv[k];if(!v||typeof v!=='object'||Array.isArray(v))continue;let s=Object.prototype.hasOwnProperty.call(SP,k)?SP[k]:null;
+if(!s){if(!v.custom||!/^[a-z0-9_]{1,24}$/.test(k))continue;s=SP[k]={n:'Espécie',sci:'',cat:'p',st:'m',mdl:'cupuacu',h:6,h0:HT.cupuacu,m:5,out:0,ren:0,pod:0,pc:1,s:[5,5],L:'#e57373',W:'#7a6550',F:'#e8a838',uso:'',obs:'',e:1,custom:1,irr:false,act:false};LS[k]=[]}
+cleanInto(s,v)}
+for(const k in SP){const m=IM[k];if(m){m.ms.forEach(x=>{pg.remove(x);disposeGeo(x.geometry)});IM[k]=null}tpl(k)}
+removeWhere(()=>true);
+W=num(o.W,5,1000,50);L=num(o.L,5,1000,50);$('W').value=W;$('L').value=L;
+['sx','sz','gx','gz','tp','dl','de','dc','np','emK','emX','emM','emCU','emCVf','acPmin','acFolga','acPmax','acPN','agrEto','agrKc','agrEa','agrCC','agrPM','agrDa','agrZ','agrF','agrTid','agrTR','vMaxDer','vMaxPri','vMaxSuc','dzLat','dzDer','dzPri','lSuc','hgs','hfFilt','hfCav','mbRend','lRolo','matMarg'].forEach(i=>{if($(i))$(i).value=num(u[i],-1000,5000,D[i])});
+if($('regMode'))$('regMode').value=['NC','AC'].includes(u.regMode)?u.regMode:(D.regMode||'NC');
+if($('emConn'))$('emConn').value=['t1','t2','t3','t4'].includes(u.emConn)?u.emConn:(D.emConn||'t4');
+if($('agrKlMet'))$('agrKlMet').value=['keller','fereres','bernardo','kb'].includes(u.agrKlMet)?u.agrKlMet:(D.agrKlMet||'keller');
+['dLat','dDer','dPri','dSuc'].forEach(i=>{if($(i)&&u[i]!==undefined)$(i).value=String(u[i])});
+if($('ncParams')&&$('acParams')){const isAC=$('regMode').value==='AC';$('ncParams').hidden=isAC;$('acParams').hidden=!isAC;}
+$('nSec').value=Math.round(num(u.nSec,1,12,1));
+$('secDir').value=['z','x','grid'].includes(u.secDir)?u.secDir:'z';
+$('nSecX').value=Math.round(num(u.nSecX,1,6,2));
+$('nSecZ').value=Math.round(num(u.nSecZ,1,6,2));
+toggleSecUI();
+$('derPos').value=['auto','left','right','center','free'].includes(u.derPos)?u.derPos:'auto';
+$('derPct').value=Math.round(num(u.derPct,0,100,50));
+toggleDerUI();
+$('emt').value=EMITTERS[u.emt]?u.emt:D.emt;
+$('F').value=num(u.F,1,120,+D.F);$('vF').textContent=$('F').value;$('R').value=num(u.R,.3,3.5,+D.R);$('vR').textContent=String($('R').value).replace('.',',');
+$('ent').value=['lat','latR','mid','top','bot'].includes(u.ent)?u.ent:'lat';
+if($('jetMode'))$('jetMode').value=['rot','fan','simples'].includes(u.jetMode)?u.jetMode:'rot';
+$('derDir').value=['both','plus','minus'].includes(u.derDir)?u.derDir:'both';
+$('spd').value=['.12','.25','.5','1.5'].includes(String(u.spd))?String(u.spd):D.spd;$('showI').checked=u.showI!==false;$('showScale').checked=u.showScale!==false;if('rProd' in u)$('rProd').value=String(u.rProd||'').slice(0,120);if('rCom' in u)$('rCom').value=String(u.rCom||'').slice(0,120);
+age=num(o.age,0,20,0);$('A').value=age;$('vA').textContent=yr(age);sk=-1;
+sel=SP[o.sel]?o.sel:'acai';setTool(o.tool==='del'?'del':'plant');
+field.scale.set(W,L,1);
+if(grid){scene.remove(grid);disposeObj(grid);grid=null}
+const p=[];for(let x=-W/2;x<=W/2+.01;x+=5)p.push(x,.02,-L/2,x,.02,L/2);for(let z=-L/2;z<=L/2+.01;z+=5)p.push(-W/2,.02,z,W/2,.02,z);
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+grid=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#e8dcc0',transparent:true,opacity:.35}));scene.add(grid);
+buildScaleRulers();
+let n=0;(Array.isArray(o.plants)?o.plants:[]).forEach(g2=>{if(!g2||!SP[g2.sp]||!Array.isArray(g2.p))return;const t0=num(g2.t0,0,20,0);for(let i=0;i+1<g2.p.length&&n<MAXP;i+=2){const x=+g2.p[i]/2,z=+g2.p[i+1]/2;if(isFinite(x)&&isFinite(z)&&Math.abs(x)<=W/2+.01&&Math.abs(z)<=L/2+.01){const k=Math.round(x*2)+','+Math.round(z*2),pl={sp:g2.sp,x:x,z:z,k:k,t0:t0};occ.set(k,(occ.get(k)||[]).concat([pl]));plants.push(pl);LS[g2.sp].push(pl);n++}}});
+on=!!o.on;setPlay(!!o.play&&age<20);
+if(!SP[eid])eid='acai';buildLists();eFill(eid);refresh();applyVis();setCamPreset('iso')}
+function migrate(o){if(!o||typeof o!=='object'||!Number.isInteger(o.version)||o.version<1)throw 'invalid';if(o.version>VER)throw 'newer';return o}
+function bak(r){try{localStorage.setItem(KEY+':backup',r)}catch(e){}}
+function doSave(manual){if(!LSok){if(manual)pm('O armazenamento local não está disponível neste navegador (modo privado ou bloqueado). O projeto não pode ser salvo.');return false}
+try{localStorage.setItem(KEY,JSON.stringify(snap()));const t=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});if(manual)pm('Projeto salvo às '+t+'.');$('pauto').textContent='Salvo automaticamente às '+t+'.';return true}
+catch(e){pm(quotaErr(e)?'Sem espaço no armazenamento do navegador: o projeto está grande demais. Reduza o número de plantas ou libere espaço do site.':'Não foi possível salvar o projeto neste navegador.');return false}}
+function doLoad(manual,init){if(!LSok){if(manual)pm('O armazenamento local não está disponível neste navegador (modo privado ou bloqueado).');return false}
+let raw;try{raw=localStorage.getItem(KEY)}catch(e){pm('Não foi possível ler o armazenamento do navegador.');return false}
+if(raw===null){if(manual)pm('Nenhum projeto salvo neste navegador.');return false}
+let o;try{o=migrate(JSON.parse(raw,(k,v)=>BAD_KEYS.has(k)?undefined:v))}catch(e){bak(raw);pm(e==='newer'?'O projeto salvo foi criado por uma versão mais nova do estúdio e não é compatível. Uma cópia foi guardada; use “Limpar projeto” para recomeçar.':'Os dados salvos estão corrompidos ou inválidos. Uma cópia foi guardada; use “Limpar projeto” para recomeçar.');return false}
+try{applyState(o);pm((init?'Projeto restaurado':'Projeto carregado')+(o.savedAt?' (salvo em '+new Date(o.savedAt).toLocaleString('pt-BR')+')':'')+'.');return true}
+catch(e){try{applyState(DEF)}catch(_){}pm('Não foi possível restaurar o projeto salvo; o estúdio foi reiniciado em branco.');return false}}
+function autosave(){if(!ready||!LSok||stm)return;stm=setTimeout(()=>{stm=0;doSave(false)},800)}
+function initPersist(){try{localStorage.setItem('__saf','1');localStorage.removeItem('__saf');LSok=true}catch(e){LSok=false}
+DEF=snap();if(LSok)doLoad(false,true);else pm('Armazenamento local indisponível (modo privado ou bloqueado): o projeto não será salvo automaticamente.');
+UIF.concat(['showI','showScale']).forEach(i=>{if($(i)){$(i).addEventListener('input',autosave);$(i).addEventListener('change',autosave)}});ready=true}
+$('pSave').onclick=()=>{doSave(true)};$('pLoad').onclick=()=>{doLoad(true,false)};
+$('pExp').onclick=()=>{
+try{
+const data=JSON.stringify(snap(),null,2);
+const blob=new Blob([data],{type:'application/json'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+const dt=new Date().toISOString().slice(0,10);
+a.href=url;a.download='projeto-saf-'+dt+'.json';
+document.body.appendChild(a);a.click();document.body.removeChild(a);
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+pm('Projeto exportado em JSON com sucesso.');
+}catch(e){pm('Não foi possível exportar o arquivo JSON.');}
+};
+$('pImp').onclick=()=>{$('pFile').value='';$('pFile').click()};
+$('pFile').onchange=e=>{
+const f=e.target.files&&e.target.files[0];if(!f)return;
+if(f.size>2*1024*1024){pm('Arquivo JSON excede o limite de segurança de 2 MB.');return}
+const reader=new FileReader();
+reader.onload=ev=>{
+try{
+const raw=String(ev.target.result||'');
+const parsed=JSON.parse(raw,(k,v)=>BAD_KEYS.has(k)?undefined:v);
+const o=migrate(parsed);
+applyState(o);doSave(false);
+pm('Projeto importado com sucesso.');
+}catch(err){
+pm(err==='newer'?'O arquivo JSON pertence a uma versão mais recente do estúdio.':'Arquivo JSON inválido, corrompido ou incompatível.');
+}
+};
+reader.onerror=()=>pm('Erro ao ler o arquivo selecionado.');
+reader.readAsText(f);
+};
+$('pClr').onclick=()=>{if(!pcf){pcf=setTimeout(()=>{pcf=0;$('pClr').textContent='Limpar projeto'},5000);$('pClr').textContent='Confirmar limpeza';pm('Clique de novo em “Confirmar limpeza” para apagar o projeto salvo e esvaziar o quadro.');return}
+clearTimeout(pcf);pcf=0;$('pClr').textContent='Limpar projeto';try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+':backup')}catch(e){}
+try{applyState(DEF);pm('Projeto limpo: dados salvos apagados e quadro em branco.')}catch(e){pm('Não foi possível limpar o projeto.')}};
+
+
+
+/* =========================================================================
+ * BLOCO 12: BIBLIOTECA DE MODELOS AGROFLORESTAIS
+ * Gerencia arranjos pré-definidos e modelos personalizados salvos pelo usuário no navegador.
+ * ========================================================================= */
+
+const MKEY='saf3d:modelos',HKEY='saf3d:modelos:ocultos';
+const rng=(a,b,st)=>{const r=[];for(let v=a;v<=b+1e-6;v+=st)r.push(Math.round(v*2)/2);return r};
+const grd=(xs,zs,skip)=>{const r=[];xs.forEach(x=>zs.forEach(z=>{if(!skip||!skip(x,z))r.push([x,z])}));return r};
+const mkSt=(w0,l0,it)=>({version:VER,W:w0,L:l0,age:0,sel:'acai',tool:'plant',play:false,on:false,secOpen:{1:true},ui:{},species:null,plants:it.map(i=>({sp:i[0],t0:0,p:i[1].reduce((a,q)=>a.concat([Math.round(q[0]*2),Math.round(q[1]*2)]),[])}))});
+const BM=[
+{id:'p-acai-cupuacu-banana',nome:'Açaí + cupuaçu + banana (+ mandioca)',desc:'Açaí e cupuaçu são as espécies principais, em fileiras alternadas (5 m entre plantas; 10 m entre fileiras da mesma espécie). A banana ajuda a ocupar o espaço inicial e a mandioca gera uma primeira colheita antes do fechamento do sistema.',build:()=>{
+const ax=rng(-17.5,17.5,5),ar=[-17.5,-7.5,2.5,12.5],cr=[-12.5,-2.5,7.5,17.5];
+return mkSt(40,40,[['acai',grd(ax,ar)],['cupuacu',grd(ax,cr)],['banana',grd(rng(-15,15,5),ar.concat(cr))],['mandioca',grd(rng(-19.5,19.5,1),[-15,-10,-5,0,5,10,15])]])}},
+{id:'p-cacau-acai-maracuja',nome:'Cacau + açaí + maracujá (+ urucum)',desc:'Açaí (6 × 6 m) e cacau (3 × 3 m) são as espécies principais. O maracujá ocupa o espaço por dois ciclos (4 anos) e o urucum, nas bordas, é a planta de serviço que atrai a mamangava.',build:()=>{
+const a6=rng(-15,15,6),g3=rng(-15,15,3),ac=new Set(a6),mc=rng(-13.5,13.5,3);
+return mkSt(40,40,[['acai',grd(a6,a6)],['cacau',grd(g3,g3,(x,z)=>ac.has(x)&&ac.has(z))],['maracuja',grd(mc,mc)],['urucum',grd(rng(-18,18,6),[-18.5,18.5]).concat(grd([-18.5,18.5],rng(-12,12,6)))]])}}
+];
+const ldU=()=>{try{const a=JSON.parse(localStorage.getItem(MKEY)||'[]',(k,v)=>BAD_KEYS.has(k)?undefined:v);return Array.isArray(a)?a.filter(m=>m&&typeof m.id==='string'&&m.state&&typeof m.state==='object'&&!Array.isArray(m.state)).map(m=>({id:m.id.slice(0,40),nome:String(m.nome||'Modelo').slice(0,60),desc:String(m.desc||'').slice(0,300),state:m.state})):[]}catch(e){return[]}};
+const svU=a=>{try{localStorage.setItem(MKEY,JSON.stringify(a));return true}catch(e){return false}};
+const ldH=()=>{try{const a=JSON.parse(localStorage.getItem(HKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const allM=()=>{const h=ldH();return BM.filter(b=>h.indexOf(b.id)<0).map(b=>({id:b.id,nome:b.nome,desc:b.desc,state:b.build(),std:1})).concat(ldU())};
+const mmS=t=>{$('mmsg').textContent=t},mmL=t=>{$('mmsg2').textContent=t};
+let MCUR=[],armB=null,armK='',armT=0,armOld='';
+function conf2(k,btn,txt,fn){if(armK===k){clearTimeout(armT);armK='';armB=null;fn();return}
+if(armB){armB.textContent=armOld;clearTimeout(armT)}
+armK=k;armB=btn;armOld=btn.textContent;btn.textContent=txt;armT=setTimeout(()=>{armK='';if(btn.isConnected)btn.textContent=armOld;armB=null},4000)}
+function modelSt(m){const o=JSON.parse(JSON.stringify(m.state));
+if(!o.species){const sp=snap().species;for(const k in sp){sp[k].irr=false;sp[k].act=false;delete sp[k].cfg}o.species=sp}
+if(o.ui&&typeof o.ui==='object'){delete o.ui.rProd;delete o.ui.rCom}
+o.play=false;return o}
+function delM(m){if(!LSok){mmL('Armazenamento local indisponível: não é possível excluir modelos.');return}
+if(m.std){const h=ldH();h.push(m.id);try{localStorage.setItem(HKEY,JSON.stringify(h))}catch(e){}}else svU(ldU().filter(u=>u.id!==m.id));
+mmL('Modelo “'+m.nome+'” excluído.');renderModels()}
+function renderModels(){MCUR=allM();const el=$('mList');
+if(!MCUR.length){el.innerHTML='<p style="margin-top:6px">Nenhum modelo. Use “Restaurar modelos padrão” ou “Salvar Modelo” na aba Plantio.</p>';return}
+el.innerHTML=MCUR.map((m,i)=>{const st=m.state,pl=Array.isArray(st.plants)?st.plants:[],nm=[];let n=0;
+pl.forEach(g=>{if(g&&Array.isArray(g.p)){n+=Math.floor(g.p.length/2);const s=SP[g.sp],t=s?s.n:((st.species&&st.species[g.sp]&&st.species[g.sp].n)||String(g.sp));if(nm.indexOf(t)<0)nm.push(t)}});
+return '<div class="secCard"><div class="secHead"><span>'+esc(m.nome)+(m.std?'':' <small>(meu modelo)</small>')+'</span></div><div class="secMeta">'+esc(m.desc)+'</div><div class="secMeta">'+nf(+st.W||0,0)+' × '+nf(+st.L||0,0)+' m · '+n+' covas · '+esc(nm.join(', '))+'</div><div class="row"><button type="button" data-v="'+i+'">Visualizar Modelo</button><button type="button" class="danger" data-d="'+i+'">Excluir Modelo</button></div></div>'}).join('');
+el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const i=b.getAttribute('data-v'),m=MCUR[+i];if(!m)return;
+const go=()=>{try{applyState(modelSt(m));mmL('Modelo “'+m.nome+'” carregado no quadro. Use o tempo na aba Plantio para ver a sucessão.')}catch(e){mmL('Não foi possível carregar este modelo.')}};
+if(plants.length)conf2('v'+i,b,'Substituir quadro atual?',go);else go()});
+el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=b.getAttribute('data-d'),m=MCUR[+i];if(!m)return;conf2('d'+i,b,'Confirmar exclusão?',()=>delM(m))})}
+$('mSave').onclick=()=>{
+if(!LSok){mmS('Armazenamento local indisponível neste navegador: não é possível salvar modelos.');return}
+if(!plants.length){mmS('O quadro está vazio: plante algo antes de salvar um modelo.');return}
+const o=snap();delete o.savedAt;if(o.ui){delete o.ui.rProd;delete o.ui.rCom}o.play=false;
+const a=ldU(),nome=($('mNome').value.trim()||'Modelo '+(a.length+1)).slice(0,60);
+const haM=(W*L)/10000,spCntM=Object.keys(SP).filter(k=>LS[k].length).length,covCntM=plants.length;
+a.push({id:'u'+Date.now().toString(36),nome:nome,desc:'Salvo em '+new Date().toLocaleDateString('pt-BR')+' · '+W+' × '+L+' m ('+nf(haM,2)+' ha) · '+spCntM+' sp. · '+covCntM+' covas.',state:o});
+if(svU(a)){mmS('Modelo “'+nome+'” salvo ('+nf(haM,2)+' ha · '+spCntM+' sp. · '+covCntM+' covas). Veja na aba Modelos.');$('mNome').value=''}else mmS('Sem espaço no armazenamento do navegador para salvar o modelo.')};
+$('mReset').onclick=()=>{try{localStorage.removeItem(HKEY)}catch(e){}mmL('Modelos padrão restaurados.');renderModels()};
+
+
+/* =========================================================================
+ * BLOCO 13: CONTROLE DE CÂMERA ORBITAL, GESTOS TOUCH, RAYCASTING E LOOP DE ANIMAÇÃO
+ * Gerencia órbita/zoom/pan, clique para plantar/remover e animação contínua de água e sucessão.
+ * ========================================================================= */
+let th=.8,ph=1,rad=62,camMode='iso';const tg=V(0,1.5,0);
+function updateHudScale(){
+const fovRad=camera.fov*Math.PI/180;
+const visibleHeight=2*rad*Math.tan(fovRad/2);
+const viewH=$('view').clientHeight||600;
+const metersPerPx=visibleHeight/viewH;
+const targetMeters=metersPerPx*64;
+const steps=[1,2,5,10,20,25,50,100];
+let best=steps[0];
+for(const s of steps)if(Math.abs(s-targetMeters)<Math.abs(best-targetMeters))best=s;
+const px=clamp(Math.round(best/metersPerPx),28,130);
+$('scaleBar').style.width=px+'px';
+$('scaleLabel').textContent=best+' m';
+}
+function cam(){
+camera.position.set(tg.x+rad*Math.sin(ph)*Math.sin(th),tg.y+rad*Math.cos(ph),tg.z+rad*Math.sin(ph)*Math.cos(th));
+camera.lookAt(tg);
+updateHudScale();
+}
+function syncCamButtons(mode){
+camMode=mode;
+['Iso','Top','Side'].forEach(k=>{
+const on=k.toLowerCase()===mode;
+if($('cam'+k))$('cam'+k).classList.toggle('on',on);
+if($('hCam'+k))$('hCam'+k).classList.toggle('on',on);
+});
+}
+function setCamPreset(mode){
+tg.set(0,mode==='side'?6:1.5,0);
+rad=clamp(Math.max(W,L)*1.5,30,1600);
+if(mode==='iso'){th=.8;ph=1}
+else if(mode==='top'){th=0;ph=.04;rad=clamp(Math.max(W,L)*1.45,30,1600)}
+else if(mode==='side'){th=0;ph=1.42;rad=clamp(Math.max(W,L)*1.35,30,1600)}
+syncCamButtons(mode);
+cam();
+}
+if($('camIso'))$('camIso').onclick=()=>setCamPreset('iso');
+if($('camTop'))$('camTop').onclick=()=>setCamPreset('top');
+if($('camSide'))$('camSide').onclick=()=>setCamPreset('side');
+if($('hCamIso'))$('hCamIso').onclick=()=>setCamPreset('iso');
+if($('hCamTop'))$('hCamTop').onclick=()=>setCamPreset('top');
+if($('hCamSide'))$('hCamSide').onclick=()=>setCamPreset('side');
+$('hCamFit').onclick=()=>{tg.set(0,1.5,0);fit()};
+
+const ptr=new Map(),ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(UP,0);let down=null,pd=0,pmPrev=null;
+const dist=()=>{const a=[...ptr.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+const midPt=()=>{const a=[...ptr.values()];return {x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}};
+function panBy(dx,dy){
+const k=rad*.0016;
+tg.x=clamp(tg.x-dx*k*Math.cos(th)+dy*k*-Math.sin(th),-W,W);
+tg.z=clamp(tg.z+dx*k*Math.sin(th)+dy*k*-Math.cos(th),-L,L);
+}
+cv.addEventListener('pointerdown',e=>{
+cv.setPointerCapture(e.pointerId);
+ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+down={x:e.clientX,y:e.clientY,m:false};
+if(ptr.size===2){pd=dist();pmPrev=midPt()}else{pd=0;pmPrev=null}
+});
+cv.addEventListener('pointermove',e=>{
+const p=ptr.get(e.pointerId);if(!p)return;
+const dx=e.clientX-p.x,dy=e.clientY-p.y;
+p.x=e.clientX;p.y=e.clientY;
+if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>7)down.m=true;
+if(ptr.size===2){
+const d=dist(),m=midPt();
+if(pd)rad=clamp(rad*pd/d,8,1600);
+if(pmPrev)panBy(m.x-pmPrev.x,m.y-pmPrev.y);
+pd=d;pmPrev=m;down.m=true;
+}else if(e.buttons&2||e.shiftKey){
+panBy(dx,dy);
+}else{
+th-=dx*.006;ph=clamp(ph-dy*.006,.04,1.5);syncCamButtons('custom');
+}
+cam();
+});
+cv.addEventListener('pointerup',e=>{if(ptr.size===1&&down&&!down.m)click(e);ptr.delete(e.pointerId);if(ptr.size<2){pd=0;pmPrev=null}});
+cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);if(ptr.size<2){pd=0;pmPrev=null}});
+cv.addEventListener('wheel',e=>{e.preventDefault();rad=clamp(rad*(1+e.deltaY*.001),8,1600);cam()},{passive:false});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+function click(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);
+if(tool==='del'){const h=ray.intersectObjects(pg.children,false)[0];if(h&&h.instanceId!=null){const p=(IM[h.object.userData.sp].map||[])[h.instanceId];if(p){removeWhere(q=>q===p);refresh()}}}
+else{const pt=V(0,0,0);if(ray.ray.intersectPlane(plane,pt)){addPlant(sel,Math.round(pt.x*2)/2,Math.round(pt.z*2)/2,tp());refresh();msg(late().trim())}}}
+
+const tipEl=document.createElement('div');
+tipEl.style.cssText='position:fixed;z-index:50;pointer-events:none;display:none;max-width:260px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,.93);color:#f1f5f9;font:12px/1.45 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+document.body.appendChild(tipEl);
+const HEADTIP={fonte:['Fonte de água / reservatório','Origem da água que alimenta o sistema.'],bomba:['Conjunto motobomba','Pressuriza o sistema.'],retencao:['Válvula de retenção','Impede o retorno da água para a bomba.'],filtro:['Filtro de disco/tela','Retém impurezas para proteger os emissores.'],hidro:['Hidrômetro','Mede o volume de água aplicado.'],manometro:['Manômetro / válvula de alívio','Controle e proteção da pressão.'],quadro:['Quadro elétrico de comando e proteção','Liga e protege a motobomba.']};
+function tipHtml(h){
+const o=h.object,u=o.userData||{};
+if(u.sp!==undefined&&h.instanceId!=null){
+const p=((IM[u.sp]||{}).map||[])[h.instanceId];if(!p)return '';
+const s=SP[u.sp],a=Math.max(0,age-p.t0),f=gr(s,age-p.t0);
+return '<b>'+esc(s.n)+'</b>'+(s.sci?'<br><i>'+esc(s.sci)+'</i>':'')+(s.d?'<br>'+esc(s.d):'')+'<br>Idade: '+nf(a,1)+' anos · Altura ≈ '+nf(f*s.h,1)+' m<br>Posição: X '+nf(p.x+W/2,1)+' m · Z '+nf(p.z+L/2,1)+' m';
+}
+const t=u.tip;if(!t)return '';
+const sc=t.sid?S.sectors[t.sid]:null;
+if(t.t==='emit'){
+const e=(u.items||[])[h.instanceId];if(!e)return '';
+const em=EMITTERS[e.emt||'micro']||{};
+return '<b>'+esc(em.name||em.short||'Emissor')+'</b><br>Setor '+e.sec+' · '+nf(e.fl,0)+' L/h<br>Raio molhado: '+nf(e.rad,1)+' m<br>Posição: X '+nf(e.x+W/2,1)+' m · Z '+nf(e.z+L/2,1)+' m';
+}
+if(t.t==='cav'&&sc){
+const mt=getSectorMeta(t.sid);
+return '<b>Cavalete — Setor '+t.sid+'</b><br>Válvula: '+(mt.open?'aberta':'fechada')+'<br>Vazão do setor: '+nf(sc.flow,2)+' m³/h · '+sc.emit+' emissores<br>Derivação: '+nf(sc.derLen,1)+' m · Laterais: '+nf(sc.latLen,1)+' m';
+}
+if(t.t==='sec'&&sc)return '<b>Derivação e laterais — Setor '+t.sid+'</b><br>Derivação: '+nf(sc.derLen,1)+' m (DN '+nf(S.dnDer,0)+' mm)<br>Laterais: '+nf(sc.latLen,1)+' m · '+sc.emit+' emissores';
+if(t.t==='main')return '<b>Tubulação principal</b><br>DN '+nf(S.dnMain,0)+' mm · '+nf(S.mainLen,1)+' m<br>Velocidade: '+nf(S.velMain,2)+' m/s';
+if(HEADTIP[t]){const d=HEADTIP[t];return '<b>'+d[0]+'</b><br>'+d[1]+((t==='bomba'||t==='filtro')?'<br>Vazão em operação: '+nf(S.openFlow,2)+' m³/h':'')+(t==='quadro'?'<br>Irrigação '+(on?'ligada':'desligada'):'')}
+return '';
+}
+function tipHide(){tipEl.style.display='none'}
+function tipPlace(e){const w=tipEl.offsetWidth,hh=tipEl.offsetHeight;tipEl.style.left=Math.max(4,Math.min(e.clientX+14,innerWidth-w-8))+'px';tipEl.style.top=Math.max(4,Math.min(e.clientY+16,innerHeight-hh-8))+'px'}
+let hvT=0;
+cv.addEventListener('pointerleave',tipHide);
+cv.addEventListener('pointermove',e=>{
+const cb=$('showTip');
+if(e.pointerType!=='mouse'||ptr.size>0||e.buttons||(cb&&!cb.checked)){tipHide();return}
+const now=performance.now();
+if(now-hvT<80){if(tipEl.style.display!=='none')tipPlace(e);return}
+hvT=now;
+const r=cv.getBoundingClientRect();
+ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,camera);
+const objs=[];
+pg.children.forEach(m=>{if(m.visible)objs.push(m)});
+if(irr.visible)irr.children.forEach(m=>{if(m.visible&&m.userData&&m.userData.tip)objs.push(m)});
+const hits=ray.intersectObjects(objs,false);
+const h=hits.find(x=>!(x.object.userData.tip&&x.object.userData.tip.spray))||hits[0];
+const html=h?tipHtml(h):'';
+if(!html){tipHide();return}
+tipEl.innerHTML=html;tipEl.style.display='block';tipPlace(e);
+});
+
+function size(){const v=$('view'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();updateHudScale()}
+try{new ResizeObserver(size).observe($('view'))}catch(e){addEventListener('resize',size)}
+size();cam();updateField();initPersist();
+let last=0;const mt=new THREE.Matrix4(),vPos=new THREE.Vector3(),vSc=new THREE.Vector3(),qId=new THREE.Quaternion();
+(function loop(t){requestAnimationFrame(loop);const dt=Math.min(.1,(t-last)/1000);last=t;
+if(wetMats.length){
+const op=.15;
+wetMats.forEach(m=>{if(m.side===THREE.DoubleSide&&m.color.getHex()!==0xb8ecff)m.opacity=op});
+}
+if(play){const v=age+dt*(+$('spd').value);if(v>=20){setAge(20);setPlay(false)}else setAge(v)}
+if(on){
+ft+=dt;
+if(flowMesh){
+for(let i=0;i<fp.length;i++){
+const p=fp[i],u=(ft*p.spd/Math.max(p.l,.4)+p.o)%1;
+vPos.set(p.a.x+(p.b.x-p.a.x)*u,p.a.y+(p.b.y-p.a.y)*u,p.a.z+(p.b.z-p.a.z)*u);
+vSc.set(p.scR,p.scL,p.scR);
+mt.compose(vPos,p.quat,vSc);
+flowMesh.setMatrixAt(i,mt);
+}
+flowMesh.instanceMatrix.needsUpdate=true;
+}
+if(dropMesh){
+for(let i=0;i<dropData.length;i++){
+const d=dropData[i];
+if(d.sec&&!getSectorMeta(d.sec).open){
+vSc.set(0,0,0);mt.compose(V(d.x,-10,d.z),qId,vSc);
+}else if(d.type==='micro'){
+const cyc=ft*1.35+d.phase,u=cyc%1;
+let ang=d.ang,reach=1;
+if(d.mode!=='simples'){
+const cy=Math.floor(cyc),r1=Math.abs(Math.sin(d.seed+cy*17.17)*43758.5453)%1,r2=Math.abs(Math.sin(d.seed*1.7+cy*9.13)*24634.6345)%1;
+if(d.mode==='rot'){ang=d.ang+d.arm*6.2832/d.na+2.1*(ft-u/1.35)+(r2-0.5)*0.12;reach=0.9+0.1*r1}
+else{ang=d.dir+(r2-0.5)*d.arc;reach=0.45+0.55*r1}
+}
+const rCur=d.rad*reach*(0.15+0.82*u);
+const yCur=0.52+0.24*Math.sin(u*Math.PI)*(1-u*0.6)-u*0.48;
+vPos.set(d.x+Math.cos(ang)*rCur,Math.max(0.03,yCur),d.z+Math.sin(ang)*rCur);
+const sDrop=(d.mode==='simples'?0.055:0.045)*(1-u*0.35);
+vSc.set(sDrop,sDrop*1.3,sDrop);
+mt.compose(vPos,qId,vSc);
+}else{
+const u=(ft*1.1+d.phase)%1;
+const yCur=d.y0*(1-u)+0.03;
+vPos.set(d.x,yCur,d.z);
+const sDrop=0.045*(0.7+0.3*u);
+vSc.set(sDrop*1.2,sDrop*0.75,sDrop*1.2);
+mt.compose(vPos,qId,vSc);
+}
+dropMesh.setMatrixAt(i,mt);
+}
+dropMesh.instanceMatrix.needsUpdate=true;
+}
+sprays.forEach(s=>{
+const items=s.userData.items;
+if(s.userData.kind!=='ring'||!items)return;
+const n=items.length;
+for(let i=0;i<n;i++){
+const it=items[i],y=it.emt==='micro'?.045:.04;
+const u=(ft*.45+(i*.137)%1)%1,w=it.rad*(.15+.85*u);
+vPos.set(it.x,y,it.z);vSc.set(w,1,w);
+mt.compose(vPos,qId,vSc);
+s.setMatrixAt(i,mt);
+}
+s.instanceMatrix.needsUpdate=true;
+});
+}
+renderer.render(scene,camera)})(0);
+})();
+</script>
+</body>
+</html>
